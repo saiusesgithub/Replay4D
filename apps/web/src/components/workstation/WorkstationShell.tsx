@@ -285,9 +285,11 @@ export function WorkstationShell({
           </>
         )}
 
-        {/* Dominant central workspace */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden bg-[#14171D]">
-          {workspaceMode === "replay" && <Viewport3D />}
+        {/* Dominant central workspace (keep Viewport3D mounted to preserve WebGL context & avoid R3F Html unmount races) */}
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#14171D]">
+          <div className={workspaceMode === "replay" ? "h-full w-full" : "hidden"}>
+            <Viewport3D />
+          </div>
           {workspaceMode === "calibrate" &&
             (calibrateView ?? (
               <div className="flex h-full items-center justify-center p-6 text-[13px] text-[#97A0AD]">

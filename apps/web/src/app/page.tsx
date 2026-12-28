@@ -1,5 +1,5 @@
-import { WorkstationShell } from "@/components/workstation/WorkstationShell";
+import { ReplayWorkstation } from "@/components/ReplayWorkstation";
 
 export default function HomePage() {
-  return <WorkstationShell />;
+  return <ReplayWorkstation />;
 }
