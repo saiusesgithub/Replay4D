@@ -11,6 +11,7 @@ offline responses as successful live verification.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 import time
@@ -86,6 +87,9 @@ def main() -> int:
     print(f"   Selected model: {model_info.model_id} (sdk={model_info.sdk_version}, latency={discovery_s}s)")
 
     print("2. Executing live structured scene analysis (force_refresh=True)...")
+    original_objects = copy.deepcopy(bundle.world_objects)
+    before_scene = bundle.static_scene.model_dump(mode="json")
+
     t1 = time.perf_counter()
     analysis, updated_scene = analyze_scene(
         bundle=bundle,
@@ -98,6 +102,29 @@ def main() -> int:
     if analysis.status != "available":
         print(f"   ERROR: {analysis.unavailable_reason}", file=sys.stderr)
         return 1
+
+    # Verify Gemini never mutated deterministic trajectories
+    trajectories_unchanged = bundle.world_objects == original_objects
+    assert trajectories_unchanged, "FATAL: Gemini modified deterministic WorldObject trajectories!"
+
+    # Check whether Gemini inferred a six-lane divided highway vs default 4-way urban intersection
+    arms = updated_scene.road_arms
+    inferred_highway_layout = (
+        len(arms) <= 2
+        and len(arms) >= 1
+        and all((a.lanes_inbound + a.lanes_outbound) >= 6 for a in arms)
+        and all(not a.has_crosswalk for a in arms)
+    )
+    print(
+        f"   Layout refinement: source={updated_scene.layout_source} | "
+        f"arms={len(before_scene['road_arms'])} -> {len(arms)} | "
+        f"highway_6lane_inferred={inferred_highway_layout}"
+    )
+    for arm in arms:
+        print(
+            f"     arm={arm.arm_id} dir={arm.direction_deg}deg width={arm.width_m}m "
+            f"lanes={arm.lanes_inbound}in/{arm.lanes_outbound}out crosswalk={arm.has_crosswalk} prov={arm.provenance}"
+        )
 
     # Referential integrity check against real scene bundle
     valid_objects = {o.object_id for o in bundle.world_objects}
@@ -145,7 +172,14 @@ def main() -> int:
         "discovered_models_sample": eligible[:20],
         "selected_model": model_info.model_dump(mode="json"),
         "latencies_s": {"discovery": discovery_s, "analyze_scene": analyze_s},
-        "validation": {"invalid_refs": bad_refs, "bundle_schema_errors": schema_errors},
+        "validation": {
+            "invalid_refs": bad_refs,
+            "bundle_schema_errors": schema_errors,
+            "trajectories_unchanged": trajectories_unchanged,
+            "highway_6lane_inferred": inferred_highway_layout,
+        },
+        "static_scene_before": before_scene,
+        "static_scene_after": updated_scene.model_dump(mode="json"),
         "scene_analysis": analysis.model_dump(mode="json"),
         "qa_results": qa_results,
     }

@@ -5,6 +5,7 @@ from replay4d.models import (
     GeminiModelInfo,
     GeminiQueryResponse,
     GeminiSceneAnalysis,
+    RoadArm,
     SceneEventAnnotation,
     SceneReconstructionBundle,
     StaticProp,
@@ -143,12 +144,13 @@ def build_validated_scene_analysis(
     )
 
 
-def apply_inferred_props_safely(
+def apply_inferred_layout_safely(
     static_scene: StaticSceneGeometry,
-    suggested_props: list[dict],
+    suggested_road_arms: list[dict] | None = None,
+    suggested_props: list[dict] | None = None,
     lighting_preset: str | None = None,
 ) -> StaticSceneGeometry:
-    """Append Gemini-suggested props outside active road lanes without altering calibrated geometry."""
+    """Apply Gemini-inferred road arms and props outside active lanes without altering tracking geometry."""
     allowed_prop_types = {
         "traffic_light",
         "stop_sign",
@@ -160,20 +162,50 @@ def apply_inferred_props_safely(
     }
     allowed_lighting = {"daylight", "overcast", "dusk", "night"}
 
+    refined_arms: list[RoadArm] = list(static_scene.road_arms)
+    if suggested_road_arms:
+        candidate_arms: list[RoadArm] = []
+        seen_arm_ids: set[str] = set()
+        for idx, item in enumerate(suggested_road_arms[:8], start=1):
+            arm_id = str(item.get("arm_id") or f"arm_gem_{idx}").strip() or f"arm_gem_{idx}"
+            if arm_id in seen_arm_ids:
+                arm_id = f"{arm_id}_{idx}"
+            seen_arm_ids.add(arm_id)
+            direction_deg = float(item.get("direction_deg", 0.0)) % 360.0
+            length_m = max(10.0, min(120.0, float(item.get("length_m", 40.0))))
+            width_m = max(4.0, min(45.0, float(item.get("width_m", 10.0))))
+            lanes_in = max(0, min(6, int(item.get("lanes_inbound", 1))))
+            lanes_out = max(0, min(6, int(item.get("lanes_outbound", 1))))
+            candidate_arms.append(
+                RoadArm(
+                    arm_id=arm_id,
+                    direction_deg=round(direction_deg, 2),
+                    length_m=round(length_m, 2),
+                    width_m=round(width_m, 2),
+                    lanes_inbound=lanes_in,
+                    lanes_outbound=lanes_out,
+                    has_crosswalk=bool(item.get("has_crosswalk", False)),
+                    has_sidewalk=bool(item.get("has_sidewalk", False)),
+                    provenance="inferred",
+                )
+            )
+        if candidate_arms:
+            refined_arms = candidate_arms
+
     existing_ids = {p.prop_id for p in static_scene.props}
     new_props: list[StaticProp] = list(static_scene.props)
 
-    road_half_width = max((arm.width_m * 0.5 for arm in static_scene.road_arms), default=6.0)
+    road_half_width = max((arm.width_m * 0.5 for arm in refined_arms), default=6.0)
     cx = static_scene.intersection_center.x
     cz = static_scene.intersection_center.z
 
-    for idx, item in enumerate(suggested_props[:12], start=1):
+    for idx, item in enumerate((suggested_props or [])[:12], start=1):
         ptype = str(item.get("prop_type", "")).strip()
         if ptype not in allowed_prop_types:
             continue
         px = float(item.get("x_m", cx + road_half_width + 3.0))
         pz = float(item.get("z_m", cz + road_half_width + 3.0))
-        # Keep props outside active intersection road cross so vehicles never collide with them
+        # Keep props outside active carriageway half-width so vehicles never collide with them
         if abs(px - cx) < road_half_width + 1.0 and abs(pz - cz) < road_half_width + 1.0:
             sign_x = 1.0 if px >= cx else -1.0
             sign_z = 1.0 if pz >= cz else -1.0
@@ -200,12 +232,27 @@ def apply_inferred_props_safely(
     next_lighting = lighting_preset if lighting_preset in allowed_lighting else static_scene.lighting_preset
     return static_scene.model_copy(
         update={
+            "road_arms": refined_arms,
             "props": new_props,
             "lighting_preset": next_lighting,
             "lighting_provenance": "inferred",
             "layout_source": "gemini_refined",
             "provenance": "inferred",
         }
+    )
+
+
+def apply_inferred_props_safely(
+    static_scene: StaticSceneGeometry,
+    suggested_props: list[dict],
+    lighting_preset: str | None = None,
+) -> StaticSceneGeometry:
+    """Backwards-compatible wrapper that refines props/lighting without replacing road arms."""
+    return apply_inferred_layout_safely(
+        static_scene=static_scene,
+        suggested_road_arms=None,
+        suggested_props=suggested_props,
+        lighting_preset=lighting_preset,
     )
 
 

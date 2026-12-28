@@ -389,13 +389,14 @@ data: {"job_id":"job_54090f53ac0f","stage":"completed","progress_pct":100.0,"mes
 
 ---
 
-## 6. Known Limitations
+## 6. Known Limitations & Media Licensing
 
-1. **Live Gemini verification blocked on missing API key:** `GEMINI_API_KEY` is unset in `.env`. Mocked `google-genai` tests pass (`24/24` total pytest suite), and `apps/api/scripts/verify_live_gemini.py` fails closed (non-zero exit) until a real key is supplied.
-2. **Synchronized dual-camera open footage unavailable without portal gating:** Open synchronized multi-camera intersection datasets checked (COSMOS `cosmos-intersection-video-v1`, NVIDIA AI City / CityFlow) sit behind portal reCAPTCHA or registration forms. Unrelated clips are **never** misrepresented as synchronized dual-camera views. Multi-camera fusion (`cv/fusion.py`) is verified via synthetic ground-truth + live API endpoint tests (`test_multicamera_fusion.py`).
-3. **Parametric road width vs highway scene:** `urban_intersection` defaults to `9.0 m` wide cross-arms centered in `scene_bounds`, so highway vehicles at `x = ±12.3 m` appear outside the narrow default intersection cross until lane geometry is customized or refined.
-4. **Estimated metric scale on demo clip:** The 8 painted lane-edge landmarks use standard estimated carriageway dimensions (`50 m` longitudinal span), not physical tape/survey ground truth. Reprojection RMSE (`0.0637 m`) reflects planar self-consistency of those landmarks.
-5. **CPU inference speed:** YOLOX-s ONNX runs at ~4.5–6.5 FPS on CPU (`129` frames in ~`26.6 s` for `demo_primary.mp4`).
+1. **Live Gemini verification blocked on missing API key:** `GEMINI_API_KEY` is unset in `.env`. Mocked `google-genai` tests (including `replay4d-gemini-v2` six-lane highway `RoadArm` layout refinement) pass (`25/25` total pytest suite), and `apps/api/scripts/verify_live_gemini.py` fails closed (non-zero exit) until a real key is supplied.
+2. **Source video redistribution license (`vehicles.mp4`) vs. MIT repo license:** While `roboflow/supervision` code is **MIT-licensed**, `docs/assets.md`, `supervision/assets/list.py`, `downloader.py`, and `ffprobe` metadata (`encoder=Lavf58.76.100`, no copyright/license tags) do **not** declare a standalone redistribution license for the externally hosted CDN file `https://media.roboflow.com/supervision/video-examples/vehicles.mp4`. Use it for **ephemeral local testing/demo only** (gitignored `data/demo_footage/`); **do not commit or redistribute** the MP4. For public redistribution or commercial use, swap in explicitly licensed footage (e.g., OpenCV `vtest.avi` **Apache-2.0**, Intel `sample-videos` **CC-BY 4.0**, or verified CC0/self-recorded clips).
+3. **Synchronized dual-camera open footage unavailable without portal gating:** Open synchronized multi-camera intersection datasets checked (COSMOS `cosmos-intersection-video-v1`, NVIDIA AI City / CityFlow) sit behind portal reCAPTCHA or registration forms. Unrelated clips are **never** misrepresented as synchronized dual-camera views. Multi-camera fusion (`cv/fusion.py`) is verified via synthetic ground-truth + live API endpoint tests (`test_multicamera_fusion.py`).
+4. **Parametric road width vs highway scene:** `urban_intersection` defaults to `9.0 m` wide cross-arms centered in `scene_bounds`, so highway vehicles at `x = ±12.3 m` appear outside the narrow default intersection cross until Gemini layout refinement (`suggested_road_arms`, `layout_source="gemini_refined"`) or custom lane geometry replaces them.
+5. **Estimated metric scale on demo clip:** The 8 painted lane-edge landmarks use standard estimated carriageway dimensions (`50 m` longitudinal span), not physical tape/survey ground truth. Reprojection RMSE (`0.0637 m`) reflects planar self-consistency of those landmarks.
+6. **CPU inference speed:** YOLOX-s ONNX runs at ~4.5–6.5 FPS on CPU (`129` frames in ~`26.6 s` for `demo_primary.mp4`).
 
 ---
 
