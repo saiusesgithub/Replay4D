@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/fusion_and_confidence.schema.json",
+  "title": "Replay4D Cross-Camera Fusion and Confidence Contracts",
+  "$defs": {
+    "AssociationScoreBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overlap_duration_s",
+        "median_distance_m",
+        "velocity_cosine_similarity",
+        "geometric_confidence",
+        "gemini_visual_confidence",
+        "gemini_visual_rationale",
+        "combined_confidence"
+      ],
+      "properties": {
+        "overlap_duration_s": { "type": "number", "minimum": 0 },
+        "median_distance_m": { "type": "number", "minimum": 0 },
+        "velocity_cosine_similarity": { "type": ["number", "null"], "minimum": -1, "maximum": 1 },
+        "geometric_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "gemini_visual_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "gemini_visual_rationale": { "type": ["string", "null"] },
+        "combined_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "CrossCameraAssociation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "association_id",
+        "world_object_id",
+        "track_ids",
+        "camera_ids",
+        "method",
+        "decision_status",
+        "scores",
+        "evidence_timestamps_s",
+        "provenance"
+      ],
+      "properties": {
+        "association_id": { "type": "string", "minLength": 1 },
+        "world_object_id": { "type": "string", "minLength": 1 },
+        "track_ids": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "camera_ids": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "method": {
+          "type": "string",
+          "enum": ["geometric_auto", "geometric_plus_gemini", "user_confirmed"]
+        },
+        "decision_status": {
+          "type": "string",
+          "enum": ["confirmed", "needs_review", "rejected"]
+        },
+        "scores": { "$ref": "#/$defs/AssociationScoreBreakdown" },
+        "evidence_timestamps_s": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "provenance": { "type": "string", "enum": ["estimated", "inferred"] }
+      }
+    },
+    "CameraQualityMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "camera_id",
+        "calibration_rmse_m",
+        "calibration_grade",
+        "sampled_frame_count",
+        "tracked_object_count",
+        "mean_detection_confidence",
+        "vfr_detected"
+      ],
+      "properties": {
+        "camera_id": { "type": "string", "minLength": 1 },
+        "calibration_rmse_m": { "type": ["number", "null"], "minimum": 0 },
+        "calibration_grade": { "type": "string", "enum": ["good", "fair", "poor", "unavailable"] },
+        "sampled_frame_count": { "type": "integer", "minimum": 0 },
+        "tracked_object_count": { "type": "integer", "minimum": 0 },
+        "mean_detection_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "vfr_detected": { "type": "boolean" }
+      }
+    },
+    "UncertaintyWarning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message", "affected_ids"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "HIGH_CALIBRATION_RMSE",
+            "SINGLE_CAMERA_ONLY",
+            "VFR_NORMALIZED",
+            "FREQUENT_OCCLUSIONS",
+            "AMBIGUOUS_CROSS_CAM_MATCH",
+            "GEMINI_UNAVAILABLE",
+            "SYNTHETIC_FIXTURE_MODE"
+          ]
+        },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "message": { "type": "string", "minLength": 1 },
+        "affected_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "ReconstructionConfidenceReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall_grade",
+        "camera_count",
+        "dual_camera_coverage_ratio",
+        "mean_position_uncertainty_m",
+        "p95_position_uncertainty_m",
+        "occluded_gap_count",
+        "camera_metrics",
+        "warnings",
+        "disclaimer"
+      ],
+      "properties": {
+        "overall_grade": { "type": "string", "enum": ["high", "moderate", "low", "unavailable"] },
+        "camera_count": { "type": "integer", "minimum": 0 },
+        "dual_camera_coverage_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mean_position_uncertainty_m": { "type": ["number", "null"], "minimum": 0 },
+        "p95_position_uncertainty_m": { "type": ["number", "null"], "minimum": 0 },
+        "occluded_gap_count": { "type": "integer", "minimum": 0 },
+        "camera_metrics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CameraQualityMetrics" }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UncertaintyWarning" }
+        },
+        "disclaimer": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

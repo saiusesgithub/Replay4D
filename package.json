@@ -1,0 +1,14 @@
+{
+  "name": "replay4d-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @replay4d/web dev",
+    "build:web": "pnpm --filter @replay4d/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test:contracts": "pnpm --filter @replay4d/contracts test",
+    "test:web": "pnpm --filter @replay4d/web test",
+    "test:js": "pnpm -r test"
+  }
+}

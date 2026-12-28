@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/tracking.schema.json",
+  "title": "Replay4D Detections, 2D Tracks, and World Trajectories",
+  "$defs": {
+    "Detection2D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detection_id",
+        "class_name",
+        "raw_label",
+        "confidence",
+        "bbox",
+        "ground_contact_px",
+        "detector_backend",
+        "provenance"
+      ],
+      "properties": {
+        "detection_id": { "type": "string", "minLength": 1 },
+        "class_name": { "$ref": "common.schema.json#/$defs/SemanticObjectClass" },
+        "raw_label": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bbox": { "$ref": "common.schema.json#/$defs/BoundingBox2D" },
+        "ground_contact_px": { "$ref": "common.schema.json#/$defs/PixelPoint" },
+        "detector_backend": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "const": "measured" }
+      }
+    },
+    "FrameDetections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["camera_id", "sample_index", "camera_time_s", "scene_time_s", "detections"],
+      "properties": {
+        "camera_id": { "type": "string", "minLength": 1 },
+        "sample_index": { "type": "integer", "minimum": 0 },
+        "camera_time_s": { "type": "number", "minimum": 0 },
+        "scene_time_s": { "type": "number" },
+        "detections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Detection2D" }
+        }
+      }
+    },
+    "TrackObservation2D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_index",
+        "camera_time_s",
+        "scene_time_s",
+        "bbox",
+        "detection_confidence",
+        "projected_ground_raw",
+        "position_uncertainty_m",
+        "outlier_rejected"
+      ],
+      "properties": {
+        "sample_index": { "type": "integer", "minimum": 0 },
+        "camera_time_s": { "type": "number", "minimum": 0 },
+        "scene_time_s": { "type": "number" },
+        "bbox": { "$ref": "common.schema.json#/$defs/BoundingBox2D" },
+        "detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "projected_ground_raw": {
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/Vec2" }, { "type": "null" }]
+        },
+        "position_uncertainty_m": { "type": ["number", "null"], "minimum": 0.15 },
+        "outlier_rejected": { "type": "boolean" }
+      }
+    },
+    "CameraTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_id",
+        "camera_id",
+        "tracker_algorithm",
+        "class_name",
+        "class_provenance",
+        "first_seen_scene_s",
+        "last_seen_scene_s",
+        "observation_count",
+        "mean_detection_confidence",
+        "observations",
+        "provenance"
+      ],
+      "properties": {
+        "track_id": { "type": "string", "minLength": 1 },
+        "camera_id": { "type": "string", "minLength": 1 },
+        "tracker_algorithm": { "type": "string", "const": "bytetrack_v1" },
+        "class_name": { "$ref": "common.schema.json#/$defs/SemanticObjectClass" },
+        "class_provenance": { "type": "string", "const": "inferred" },
+        "first_seen_scene_s": { "type": "number", "minimum": 0 },
+        "last_seen_scene_s": { "type": "number", "minimum": 0 },
+        "observation_count": { "type": "integer", "minimum": 1 },
+        "mean_detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "observations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TrackObservation2D" }
+        },
+        "provenance": { "type": "string", "const": "estimated" }
+      }
+    },
+    "ObjectDimensions3D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length_m", "width_m", "height_m", "provenance"],
+      "properties": {
+        "length_m": { "type": "number", "exclusiveMinimum": 0 },
+        "width_m": { "type": "number", "exclusiveMinimum": 0 },
+        "height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "provenance": { "type": "string", "const": "inferred" }
+      }
+    },
+    "TrajectorySample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scene_time_s",
+        "position",
+        "velocity_mps",
+        "speed_mps",
+        "yaw_rad",
+        "yaw_provenance",
+        "position_uncertainty_m",
+        "active_camera_ids",
+        "interpolation_mode",
+        "provenance"
+      ],
+      "properties": {
+        "scene_time_s": { "type": "number", "minimum": 0 },
+        "position": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "velocity_mps": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "speed_mps": { "type": "number", "minimum": 0 },
+        "yaw_rad": { "type": "number", "minimum": -3.141593, "maximum": 3.141593 },
+        "yaw_provenance": { "type": "string", "enum": ["estimated", "inferred"] },
+        "position_uncertainty_m": { "type": "number", "minimum": 0.15 },
+        "active_camera_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "interpolation_mode": {
+          "type": "string",
+          "enum": ["observed", "smoothed", "bridged_occlusion"]
+        },
+        "provenance": { "type": "string", "const": "estimated" }
+      }
+    },
+    "InterpolationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position_method",
+        "heading_method",
+        "min_speed_for_heading_mps",
+        "max_interpolation_gap_s",
+        "extrapolate_beyond_bounds"
+      ],
+      "properties": {
+        "position_method": {
+          "type": "string",
+          "const": "cubic_hermite_observed_linear_bridge"
+        },
+        "heading_method": {
+          "type": "string",
+          "const": "shortest_angle_slerp"
+        },
+        "min_speed_for_heading_mps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["vehicle", "pedestrian"],
+          "properties": {
+            "vehicle": { "type": "number", "exclusiveMinimum": 0 },
+            "pedestrian": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "max_interpolation_gap_s": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["vehicle", "pedestrian"],
+          "properties": {
+            "vehicle": { "type": "number", "exclusiveMinimum": 0 },
+            "pedestrian": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "extrapolate_beyond_bounds": { "type": "boolean", "const": false }
+      }
+    },
+    "WorldObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "display_label",
+        "class_name",
+        "subtype",
+        "dominant_color_hex",
+        "appearance_provenance",
+        "dimensions_m",
+        "source_track_ids",
+        "association_id",
+        "first_seen_s",
+        "last_seen_s",
+        "max_speed_mps",
+        "mean_uncertainty_m",
+        "samples",
+        "provenance"
+      ],
+      "properties": {
+        "object_id": { "type": "string", "minLength": 1 },
+        "display_label": { "type": "string", "minLength": 1 },
+        "class_name": { "$ref": "common.schema.json#/$defs/SemanticObjectClass" },
+        "subtype": { "type": ["string", "null"] },
+        "dominant_color_hex": {
+          "type": ["string", "null"],
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "appearance_provenance": { "type": "string", "enum": ["inferred", "unavailable"] },
+        "dimensions_m": { "$ref": "#/$defs/ObjectDimensions3D" },
+        "source_track_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "association_id": { "type": ["string", "null"] },
+        "first_seen_s": { "type": "number", "minimum": 0 },
+        "last_seen_s": { "type": "number", "minimum": 0 },
+        "max_speed_mps": { "type": ["number", "null"], "minimum": 0 },
+        "mean_uncertainty_m": { "type": "number", "minimum": 0.15 },
+        "samples": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/TrajectorySample" }
+        },
+        "provenance": { "type": "string", "const": "estimated" }
+      }
+    }
+  }
+}

@@ -52,19 +52,22 @@ Replay4D never fabricates trajectories, confidence scores, or calibration values
 
 ---
 
-## Planned Monorepo Layout
+## Monorepo Layout
 
 ```text
 Replay4D/
 ├── README.md
 ├── AGENTS.md
-├── docs/                  # Architecture & engineering specification (Phase 0)
+├── package.json           # Root pnpm workspace scripts
+├── pnpm-workspace.yaml
+├── .env.example           # Environment template (never commit real secrets)
+├── docs/                  # Architecture, specs, and team workflow guide
 ├── packages/
-│   └── contracts/         # Canonical JSON Schemas, Zod TS types, labeled synthetic fixtures
+│   └── contracts/         # Canonical JSON Schemas, Zod TS types, single synthetic fixture
 ├── apps/
-│   ├── api/               # FastAPI backend, FFmpeg/CV pipeline, Gemini runtime
-│   └── web/               # Next.js + React Three Fiber workstation UI
-└── scripts/               # Local dev, schema sync, and verification scripts
+│   ├── api/               # FastAPI backend, Pydantic models, CV/Gemini packages (Vijay)
+│   └── web/               # Next.js workstation foundation & typed API client (Srujan)
+└── tests/                 # Cross-stack contract parity tests
 ```
 
 ---
@@ -84,10 +87,11 @@ Replay4D/
 | [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Unit, synthetic fixture, API contract, Playwright E2E, and Chrome DevTools verification |
 | [docs/DEMO_PLAN.md](docs/DEMO_PLAN.md) | Hackathon demo script, real-footage preparation, fallback safety, and judging narrative |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records (ADRs), trade-offs, and open approvals |
+| [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md) | Two-developer ownership boundaries (Srujan & Vijay), Git branching, and Windows setup commands |
 | [docs/AI_ATTRIBUTION.md](docs/AI_ATTRIBUTION.md) | Transparent log of AI assistance (kept separate from human-only Git authorship) |
 
 ---
 
 ## Status
 
-**Phase 0 (Architecture & Engineering Specification) complete.** No application code has been scaffolded yet; awaiting human review and approval before starting Phase 1.
+**Phase 1A (Shared Foundation for Parallel Team Development) complete on `develop`.** Canonical JSON Schemas, Zod + Pydantic v2 contracts, single-source synthetic intersection fixture, minimal runnable FastAPI + Next.js foundation, contract parity tests, and team workflow documentation are ready for independent parallel development by Srujan (`apps/web/`) and Vijay (`apps/api/`).

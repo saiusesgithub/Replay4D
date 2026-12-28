@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "replay4d-api"
+version = "0.1.0"
+description = "Replay4D FastAPI backend, computer vision pipeline, and Gemini runtime service"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.34.0,<1.0.0",
+    "pydantic>=2.10.0,<3.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "python-multipart>=0.0.20,<1.0.0",
+]
+
+[project.optional-dependencies]
+# Installed by Vijay in Phase 2+ for computer vision & geometric reconstruction
+cv = [
+    "numpy>=2.0.0,<3.0.0",
+    "scipy>=1.14.0,<2.0.0",
+    "opencv-python-headless>=4.10.0,<5.0.0",
+    "onnxruntime>=1.20.0,<2.0.0",
+]
+# Installed by Vijay in Phase 4 for official Gemini runtime integration
+gemini = [
+    "google-genai>=1.0.0,<2.0.0",
+]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "jsonschema[format-nongpl]>=4.23.0,<5.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["replay4d"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "../../tests"]
+pythonpath = ["."]

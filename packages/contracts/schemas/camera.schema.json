@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/camera.schema.json",
+  "title": "Replay4D Camera, Video Metadata, and Calibration Contracts",
+  "$defs": {
+    "MediaAssetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_type", "relative_path", "url", "mime_type", "size_bytes"],
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "enum": ["source", "cfr_proxy", "reference_frame", "keyframe"]
+        },
+        "relative_path": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "mime_type": { "type": "string", "minLength": 1 },
+        "size_bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "FrameTimestampEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sample_index", "source_frame_index", "camera_time_s", "scene_time_s"],
+      "properties": {
+        "sample_index": { "type": "integer", "minimum": 0 },
+        "source_frame_index": { "type": "integer", "minimum": 0 },
+        "camera_time_s": { "type": "number", "minimum": 0 },
+        "scene_time_s": { "type": "number" }
+      }
+    },
+    "VideoMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "camera_id",
+        "original_filename",
+        "width_px",
+        "height_px",
+        "codec_name",
+        "nominal_fps",
+        "average_fps",
+        "is_vfr",
+        "duration_s",
+        "frame_count",
+        "creation_time_iso",
+        "creation_time_provenance",
+        "proxy_fps",
+        "sample_fps",
+        "assets",
+        "provenance"
+      ],
+      "properties": {
+        "camera_id": { "type": "string", "minLength": 1 },
+        "original_filename": { "type": "string", "minLength": 1 },
+        "width_px": { "type": "integer", "minimum": 1 },
+        "height_px": { "type": "integer", "minimum": 1 },
+        "codec_name": { "type": "string", "minLength": 1 },
+        "nominal_fps": { "type": "number", "exclusiveMinimum": 0 },
+        "average_fps": { "type": "number", "exclusiveMinimum": 0 },
+        "is_vfr": { "type": "boolean" },
+        "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+        "frame_count": { "type": "integer", "minimum": 1 },
+        "creation_time_iso": { "type": ["string", "null"], "format": "date-time" },
+        "creation_time_provenance": { "type": "string", "enum": ["measured", "unavailable"] },
+        "proxy_fps": { "type": "number", "exclusiveMinimum": 0 },
+        "sample_fps": { "type": "number", "exclusiveMinimum": 0 },
+        "assets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "cfr_proxy", "reference_frame"],
+          "properties": {
+            "source": { "$ref": "#/$defs/MediaAssetRef" },
+            "cfr_proxy": { "$ref": "#/$defs/MediaAssetRef" },
+            "reference_frame": { "$ref": "#/$defs/MediaAssetRef" }
+          }
+        },
+        "provenance": { "type": "string", "const": "measured" }
+      }
+    },
+    "CalibrationCorrespondence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point_id",
+        "label",
+        "image_point",
+        "world_point",
+        "world_point_provenance",
+        "residual_m",
+        "residual_px",
+        "is_inlier"
+      ],
+      "properties": {
+        "point_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "image_point": { "$ref": "common.schema.json#/$defs/PixelPoint" },
+        "world_point": { "$ref": "common.schema.json#/$defs/Vec2" },
+        "world_point_provenance": { "type": "string", "enum": ["measured", "estimated"] },
+        "residual_m": { "type": ["number", "null"], "minimum": 0 },
+        "residual_px": { "type": ["number", "null"], "minimum": 0 },
+        "is_inlier": { "type": "boolean" }
+      }
+    },
+    "CalibrationCorrespondenceInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["point_id", "label", "image_point", "world_point", "world_point_provenance"],
+      "properties": {
+        "point_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "image_point": { "$ref": "common.schema.json#/$defs/PixelPoint" },
+        "world_point": { "$ref": "common.schema.json#/$defs/Vec2" },
+        "world_point_provenance": { "type": "string", "enum": ["measured", "estimated"] }
+      }
+    },
+    "EstimatedCameraPose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position_m",
+        "rotation_euler_rad",
+        "fov_vertical_deg",
+        "intrinsics_calibrated",
+        "provenance"
+      ],
+      "properties": {
+        "position_m": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "rotation_euler_rad": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "fov_vertical_deg": { "type": "number", "exclusiveMinimum": 0, "maximum": 179 },
+        "intrinsics_calibrated": { "type": "boolean", "const": false },
+        "provenance": { "type": "string", "enum": ["estimated", "unavailable"] }
+      }
+    },
+    "CameraSyncConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "is_master",
+        "sync_offset_s",
+        "sync_method",
+        "anchor_camera_time_s",
+        "anchor_master_time_s",
+        "estimated_sync_error_s",
+        "provenance"
+      ],
+      "properties": {
+        "is_master": { "type": "boolean" },
+        "sync_offset_s": { "type": "number" },
+        "sync_method": {
+          "type": "string",
+          "enum": [
+            "master_reference",
+            "manual_event_alignment",
+            "metadata_creation_time",
+            "trajectory_cross_correlation"
+          ]
+        },
+        "anchor_camera_time_s": { "type": ["number", "null"] },
+        "anchor_master_time_s": { "type": ["number", "null"] },
+        "estimated_sync_error_s": { "type": ["number", "null"], "minimum": 0 },
+        "provenance": { "$ref": "common.schema.json#/$defs/ProvenanceStatus" }
+      }
+    },
+    "CameraCalibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "method",
+        "correspondences",
+        "homography_img_to_world",
+        "homography_world_to_img",
+        "reprojection_rmse_m",
+        "reprojection_rmse_px",
+        "calibration_grade",
+        "estimated_pose",
+        "provenance"
+      ],
+      "properties": {
+        "status": { "type": "string", "enum": ["uncalibrated", "calibrated", "invalid"] },
+        "method": { "type": "string", "const": "planar_homography_manual" },
+        "correspondences": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CalibrationCorrespondence" }
+        },
+        "homography_img_to_world": {
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/Matrix3x3" }, { "type": "null" }]
+        },
+        "homography_world_to_img": {
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/Matrix3x3" }, { "type": "null" }]
+        },
+        "reprojection_rmse_m": { "type": ["number", "null"], "minimum": 0 },
+        "reprojection_rmse_px": { "type": ["number", "null"], "minimum": 0 },
+        "calibration_grade": { "type": "string", "enum": ["good", "fair", "poor", "unavailable"] },
+        "estimated_pose": {
+          "oneOf": [{ "$ref": "#/$defs/EstimatedCameraPose" }, { "type": "null" }]
+        },
+        "provenance": { "type": "string", "enum": ["estimated", "unavailable"] }
+      }
+    },
+    "CalibrationUpdateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["correspondences"],
+      "properties": {
+        "correspondences": {
+          "type": "array",
+          "minItems": 4,
+          "items": { "$ref": "#/$defs/CalibrationCorrespondenceInput" }
+        },
+        "sync": { "$ref": "#/$defs/CameraSyncConfig" }
+      }
+    },
+    "CameraConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["camera_id", "label", "role", "video", "calibration", "sync"],
+      "properties": {
+        "camera_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "enum": ["primary", "secondary"] },
+        "video": { "$ref": "#/$defs/VideoMetadata" },
+        "calibration": { "$ref": "#/$defs/CameraCalibration" },
+        "sync": { "$ref": "#/$defs/CameraSyncConfig" }
+      }
+    }
+  }
+}

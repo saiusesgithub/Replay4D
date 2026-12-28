@@ -1,0 +1,1100 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "schema_version": "1.0.0",
+    "project_id": "proj_synthetic_intersection_v1",
+    "name": "Synthetic Urban Intersection Fixture (v1)",
+    "description": "Deterministic two-camera urban traffic intersection fixture with four vehicles, two pedestrians, static intersection props, occlusion bridging, and provenance metadata.",
+    "environment_type": "urban_intersection",
+    "coordinate_system": "world_enu_y_up",
+    "units": "meters",
+    "scene_bounds": {
+      "min_x_m": -30.0,
+      "max_x_m": 30.0,
+      "min_z_m": -30.0,
+      "max_z_m": 30.0
+    },
+    "is_synthetic": true,
+    "synthetic_notice": "Synthetic test fixture — generated deterministically for development and automated testing, not derived from real camera footage.",
+    "status": "reconstructed",
+    "camera_ids": ["cam_north_01", "cam_east_02"],
+    "active_job_id": null,
+    "revision_hash": "synthetic-fixture-v1-rev-001",
+    "created_at_iso": "2026-12-28T07:00:00Z",
+    "updated_at_iso": "2026-12-28T07:00:00Z"
+  },
+  "cameras": [
+    {
+      "camera_id": "cam_north_01",
+      "label": "Camera A — North Mast (Synthetic)",
+      "role": "primary",
+      "video": {
+        "camera_id": "cam_north_01",
+        "original_filename": "synthetic_cam_north_01.mp4",
+        "width_px": 1920,
+        "height_px": 1080,
+        "codec_name": "h264",
+        "nominal_fps": 30.0,
+        "average_fps": 30.0,
+        "is_vfr": false,
+        "duration_s": 8.0,
+        "frame_count": 240,
+        "creation_time_iso": "2026-12-28T07:00:00Z",
+        "creation_time_provenance": "measured",
+        "proxy_fps": 30.0,
+        "sample_fps": 2.0,
+        "assets": {
+          "source": {
+            "asset_type": "source",
+            "relative_path": "fixtures/synthetic_cam_north_01.mp4",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_north_01/media/source",
+            "mime_type": "video/mp4",
+            "size_bytes": 0
+          },
+          "cfr_proxy": {
+            "asset_type": "cfr_proxy",
+            "relative_path": "fixtures/synthetic_cam_north_01_proxy.mp4",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_north_01/media/cfr_proxy",
+            "mime_type": "video/mp4",
+            "size_bytes": 0
+          },
+          "reference_frame": {
+            "asset_type": "reference_frame",
+            "relative_path": "fixtures/synthetic_cam_north_01_ref.jpg",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_north_01/media/reference_frame",
+            "mime_type": "image/jpeg",
+            "size_bytes": 0
+          }
+        },
+        "provenance": "measured"
+      },
+      "calibration": {
+        "status": "calibrated",
+        "method": "planar_homography_manual",
+        "correspondences": [
+          {
+            "point_id": "pt_n1",
+            "label": "NW Crosswalk Corner",
+            "image_point": { "u_px": 704.0, "v_px": 396.0, "u_norm": 0.3667, "v_norm": 0.3667 },
+            "world_point": { "x": -8.0, "z": -8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.18,
+            "residual_px": 4.2,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_n2",
+            "label": "NE Crosswalk Corner",
+            "image_point": { "u_px": 1216.0, "v_px": 396.0, "u_norm": 0.6333, "v_norm": 0.3667 },
+            "world_point": { "x": 8.0, "z": -8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.21,
+            "residual_px": 4.8,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_n3",
+            "label": "SE Crosswalk Corner",
+            "image_point": { "u_px": 1216.0, "v_px": 684.0, "u_norm": 0.6333, "v_norm": 0.6333 },
+            "world_point": { "x": 8.0, "z": 8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.29,
+            "residual_px": 5.9,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_n4",
+            "label": "SW Crosswalk Corner",
+            "image_point": { "u_px": 704.0, "v_px": 684.0, "u_norm": 0.3667, "v_norm": 0.6333 },
+            "world_point": { "x": -8.0, "z": 8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.26,
+            "residual_px": 5.1,
+            "is_inlier": true
+          }
+        ],
+        "homography_img_to_world": [
+          [0.03125, 0.0, -30.0],
+          [0.0, 0.05555556, -30.0],
+          [0.0, 0.0, 1.0]
+        ],
+        "homography_world_to_img": [
+          [32.0, 0.0, 960.0],
+          [0.0, 18.0, 540.0],
+          [0.0, 0.0, 1.0]
+        ],
+        "reprojection_rmse_m": 0.24,
+        "reprojection_rmse_px": 5.04,
+        "calibration_grade": "good",
+        "estimated_pose": {
+          "position_m": { "x": -4.0, "y": 11.5, "z": -24.0 },
+          "rotation_euler_rad": { "x": -0.46, "y": 0.14, "z": 0.0 },
+          "fov_vertical_deg": 52.0,
+          "intrinsics_calibrated": false,
+          "provenance": "estimated"
+        },
+        "provenance": "estimated"
+      },
+      "sync": {
+        "is_master": true,
+        "sync_offset_s": 0.0,
+        "sync_method": "master_reference",
+        "anchor_camera_time_s": 0.0,
+        "anchor_master_time_s": 0.0,
+        "estimated_sync_error_s": 0.0,
+        "provenance": "measured"
+      }
+    },
+    {
+      "camera_id": "cam_east_02",
+      "label": "Camera B — East Corner Pole (Synthetic)",
+      "role": "secondary",
+      "video": {
+        "camera_id": "cam_east_02",
+        "original_filename": "synthetic_cam_east_02.mp4",
+        "width_px": 1920,
+        "height_px": 1080,
+        "codec_name": "h264",
+        "nominal_fps": 30.0,
+        "average_fps": 30.0,
+        "is_vfr": false,
+        "duration_s": 7.5,
+        "frame_count": 225,
+        "creation_time_iso": "2026-12-28T07:00:00Z",
+        "creation_time_provenance": "measured",
+        "proxy_fps": 30.0,
+        "sample_fps": 2.0,
+        "assets": {
+          "source": {
+            "asset_type": "source",
+            "relative_path": "fixtures/synthetic_cam_east_02.mp4",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_east_02/media/source",
+            "mime_type": "video/mp4",
+            "size_bytes": 0
+          },
+          "cfr_proxy": {
+            "asset_type": "cfr_proxy",
+            "relative_path": "fixtures/synthetic_cam_east_02_proxy.mp4",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_east_02/media/cfr_proxy",
+            "mime_type": "video/mp4",
+            "size_bytes": 0
+          },
+          "reference_frame": {
+            "asset_type": "reference_frame",
+            "relative_path": "fixtures/synthetic_cam_east_02_ref.jpg",
+            "url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_east_02/media/reference_frame",
+            "mime_type": "image/jpeg",
+            "size_bytes": 0
+          }
+        },
+        "provenance": "measured"
+      },
+      "calibration": {
+        "status": "calibrated",
+        "method": "planar_homography_manual",
+        "correspondences": [
+          {
+            "point_id": "pt_e1",
+            "label": "NE Crosswalk Corner",
+            "image_point": { "u_px": 704.0, "v_px": 396.0, "u_norm": 0.3667, "v_norm": 0.3667 },
+            "world_point": { "x": 8.0, "z": -8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.25,
+            "residual_px": 5.3,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_e2",
+            "label": "SE Crosswalk Corner",
+            "image_point": { "u_px": 1216.0, "v_px": 396.0, "u_norm": 0.6333, "v_norm": 0.3667 },
+            "world_point": { "x": 8.0, "z": 8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.32,
+            "residual_px": 6.1,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_e3",
+            "label": "SW Crosswalk Corner",
+            "image_point": { "u_px": 1216.0, "v_px": 684.0, "u_norm": 0.6333, "v_norm": 0.6333 },
+            "world_point": { "x": -8.0, "z": 8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.36,
+            "residual_px": 6.8,
+            "is_inlier": true
+          },
+          {
+            "point_id": "pt_e4",
+            "label": "NW Crosswalk Corner",
+            "image_point": { "u_px": 704.0, "v_px": 684.0, "u_norm": 0.3667, "v_norm": 0.6333 },
+            "world_point": { "x": -8.0, "z": -8.0 },
+            "world_point_provenance": "measured",
+            "residual_m": 0.30,
+            "residual_px": 5.8,
+            "is_inlier": true
+          }
+        ],
+        "homography_img_to_world": [
+          [0.0, -0.05555556, 30.0],
+          [0.03125, 0.0, -30.0],
+          [0.0, 0.0, 1.0]
+        ],
+        "homography_world_to_img": [
+          [0.0, 32.0, 960.0],
+          [-18.0, 0.0, 540.0],
+          [0.0, 0.0, 1.0]
+        ],
+        "reprojection_rmse_m": 0.31,
+        "reprojection_rmse_px": 6.03,
+        "calibration_grade": "good",
+        "estimated_pose": {
+          "position_m": { "x": 22.0, "y": 10.5, "z": 6.0 },
+          "rotation_euler_rad": { "x": -0.42, "y": -1.42, "z": 0.0 },
+          "fov_vertical_deg": 54.0,
+          "intrinsics_calibrated": false,
+          "provenance": "estimated"
+        },
+        "provenance": "estimated"
+      },
+      "sync": {
+        "is_master": false,
+        "sync_offset_s": 0.5,
+        "sync_method": "manual_event_alignment",
+        "anchor_camera_time_s": 2.5,
+        "anchor_master_time_s": 3.0,
+        "estimated_sync_error_s": 0.033,
+        "provenance": "estimated"
+      }
+    }
+  ],
+  "static_scene": {
+    "environment_type": "urban_intersection",
+    "ground_plane_y_m": 0,
+    "intersection_center": { "x": 0.0, "z": 0.0 },
+    "road_arms": [
+      {
+        "arm_id": "arm_south",
+        "direction_deg": 0,
+        "length_m": 30.0,
+        "width_m": 12.0,
+        "lanes_inbound": 2,
+        "lanes_outbound": 2,
+        "has_crosswalk": true,
+        "has_sidewalk": true,
+        "provenance": "estimated"
+      },
+      {
+        "arm_id": "arm_east",
+        "direction_deg": 90,
+        "length_m": 30.0,
+        "width_m": 12.0,
+        "lanes_inbound": 2,
+        "lanes_outbound": 2,
+        "has_crosswalk": true,
+        "has_sidewalk": true,
+        "provenance": "estimated"
+      },
+      {
+        "arm_id": "arm_north",
+        "direction_deg": 180,
+        "length_m": 30.0,
+        "width_m": 12.0,
+        "lanes_inbound": 2,
+        "lanes_outbound": 2,
+        "has_crosswalk": true,
+        "has_sidewalk": true,
+        "provenance": "estimated"
+      },
+      {
+        "arm_id": "arm_west",
+        "direction_deg": 270,
+        "length_m": 30.0,
+        "width_m": 12.0,
+        "lanes_inbound": 2,
+        "lanes_outbound": 2,
+        "has_crosswalk": true,
+        "has_sidewalk": true,
+        "provenance": "estimated"
+      }
+    ],
+    "props": [
+      {
+        "prop_id": "prop_tl_nw",
+        "prop_type": "traffic_light",
+        "position": { "x": -8.5, "y": 0.0, "z": -8.5 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": "NW Signal Mast",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_tl_ne",
+        "prop_type": "traffic_light",
+        "position": { "x": 8.5, "y": 0.0, "z": -8.5 },
+        "yaw_rad": -1.5708,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": "NE Signal Mast",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_tl_se",
+        "prop_type": "traffic_light",
+        "position": { "x": 8.5, "y": 0.0, "z": 8.5 },
+        "yaw_rad": 3.14159,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": "SE Signal Mast",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_tl_sw",
+        "prop_type": "traffic_light",
+        "position": { "x": -8.5, "y": 0.0, "z": 8.5 },
+        "yaw_rad": 1.5708,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": "SW Signal Mast",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_stop_east",
+        "prop_type": "stop_sign",
+        "position": { "x": 11.5, "y": 0.0, "z": -7.2 },
+        "yaw_rad": 1.5708,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": "East Approach Sign",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_lamp_nw",
+        "prop_type": "street_lamp",
+        "position": { "x": -14.0, "y": 0.0, "z": -9.0 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": null,
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_lamp_se",
+        "prop_type": "street_lamp",
+        "position": { "x": 14.0, "y": 0.0, "z": 9.0 },
+        "yaw_rad": 3.14159,
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 },
+        "label": null,
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_bldg_nw",
+        "prop_type": "building_block",
+        "position": { "x": -19.5, "y": 0.0, "z": -19.5 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 14.0, "y": 12.0, "z": 14.0 },
+        "label": "NW Corner Block",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_bldg_ne",
+        "prop_type": "building_block",
+        "position": { "x": 19.5, "y": 0.0, "z": -19.5 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 14.0, "y": 16.0, "z": 14.0 },
+        "label": "NE Office Block",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_bldg_se",
+        "prop_type": "building_block",
+        "position": { "x": 19.5, "y": 0.0, "z": 19.5 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 14.0, "y": 10.0, "z": 14.0 },
+        "label": "SE Commercial Block",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_bldg_sw",
+        "prop_type": "building_block",
+        "position": { "x": -19.5, "y": 0.0, "z": 19.5 },
+        "yaw_rad": 0.0,
+        "scale": { "x": 14.0, "y": 14.0, "z": 14.0 },
+        "label": "SW Corner Block",
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_tree_nw",
+        "prop_type": "tree",
+        "position": { "x": -11.5, "y": 0.0, "z": -11.5 },
+        "yaw_rad": 0.4,
+        "scale": { "x": 1.1, "y": 1.2, "z": 1.1 },
+        "label": null,
+        "provenance": "inferred"
+      },
+      {
+        "prop_id": "prop_tree_se",
+        "prop_type": "tree",
+        "position": { "x": 11.5, "y": 0.0, "z": 11.5 },
+        "yaw_rad": 1.2,
+        "scale": { "x": 1.0, "y": 1.1, "z": 1.0 },
+        "label": null,
+        "provenance": "inferred"
+      }
+    ],
+    "lighting_preset": "overcast",
+    "lighting_provenance": "inferred",
+    "layout_source": "parametric_default",
+    "provenance": "estimated"
+  },
+  "world_objects": [
+    {
+      "object_id": "obj_veh_001",
+      "display_label": "Silver Sedan #1",
+      "class_name": "car",
+      "subtype": "sedan",
+      "dominant_color_hex": "#C5CBD3",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 4.5,
+        "width_m": 1.85,
+        "height_m": 1.45,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam1_001", "trk_cam2_001"],
+      "association_id": "assoc_001",
+      "first_seen_s": 0.0,
+      "last_seen_s": 8.0,
+      "max_speed_mps": 6.0,
+      "mean_uncertainty_m": 0.28,
+      "samples": [
+        { "scene_time_s": 0.0, "position": { "x": -2.2, "y": 0.0, "z": -24.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.42, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 0.5, "position": { "x": -2.2, "y": 0.0, "z": -21.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.0, "position": { "x": -2.2, "y": 0.0, "z": -18.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.31, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.5, "position": { "x": -2.2, "y": 0.0, "z": -15.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.28, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": -2.2, "y": 0.0, "z": -12.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.25, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": -2.2, "y": 0.0, "z": -9.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.23, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": -2.2, "y": 0.0, "z": -6.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.21, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": -2.2, "y": 0.0, "z": -3.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.20, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": -2.2, "y": 0.0, "z": 0.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.19, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": -2.2, "y": 0.0, "z": 3.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.20, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": -2.2, "y": 0.0, "z": 6.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.22, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": -2.2, "y": 0.0, "z": 9.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.25, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.0, "position": { "x": -2.2, "y": 0.0, "z": 12.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.29, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.5, "position": { "x": -2.2, "y": 0.0, "z": 15.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.0, "position": { "x": -2.2, "y": 0.0, "z": 18.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.5, "position": { "x": -2.2, "y": 0.0, "z": 21.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 8.0, "position": { "x": -2.2, "y": 0.0, "z": 24.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 6.0 }, "speed_mps": 6.0, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "object_id": "obj_veh_002",
+      "display_label": "Dark Blue SUV #2",
+      "class_name": "car",
+      "subtype": "suv",
+      "dominant_color_hex": "#2F4A6D",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 4.7,
+        "width_m": 1.95,
+        "height_m": 1.72,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam1_002", "trk_cam2_002"],
+      "association_id": "assoc_002",
+      "first_seen_s": 0.0,
+      "last_seen_s": 8.0,
+      "max_speed_mps": 6.0,
+      "mean_uncertainty_m": 0.34,
+      "samples": [
+        { "scene_time_s": 0.0, "position": { "x": -18.0, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 6.0, "y": 0.0, "z": 0.0 }, "speed_mps": 6.0, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.46, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 0.5, "position": { "x": -15.0, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 5.8, "y": 0.0, "z": 0.0 }, "speed_mps": 5.8, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.0, "position": { "x": -12.1, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 5.4, "y": 0.0, "z": 0.0 }, "speed_mps": 5.4, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.5, "position": { "x": -9.4, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 4.8, "y": 0.0, "z": 0.0 }, "speed_mps": 4.8, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.32, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": -7.0, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 4.2, "y": 0.0, "z": 0.0 }, "speed_mps": 4.2, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.29, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": -5.0, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 4.0, "y": 0.0, "z": 0.0 }, "speed_mps": 4.0, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.27, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": -3.0, "y": 0.0, "z": 2.2 }, "velocity_mps": { "x": 3.8, "y": 0.0, "z": 0.0 }, "speed_mps": 3.8, "yaw_rad": 1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.26, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": -1.1, "y": 0.0, "z": 1.8 }, "velocity_mps": { "x": 3.46, "y": 0.0, "z": -2.0 }, "speed_mps": 4.0, "yaw_rad": 2.0944, "yaw_provenance": "estimated", "position_uncertainty_m": 0.27, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": 0.6, "y": 0.0, "z": 0.6 }, "velocity_mps": { "x": 2.83, "y": 0.0, "z": -2.83 }, "speed_mps": 4.0, "yaw_rad": 2.3562, "yaw_provenance": "estimated", "position_uncertainty_m": 0.28, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": 1.8, "y": 0.0, "z": -1.1 }, "velocity_mps": { "x": 2.0, "y": 0.0, "z": -3.46 }, "speed_mps": 4.0, "yaw_rad": 2.6180, "yaw_provenance": "estimated", "position_uncertainty_m": 0.29, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": 2.2, "y": 0.0, "z": -3.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -4.4 }, "speed_mps": 4.4, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.30, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": 2.2, "y": 0.0, "z": -5.3 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -4.8 }, "speed_mps": 4.8, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.0, "position": { "x": 2.2, "y": 0.0, "z": -7.8 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -5.0 }, "speed_mps": 5.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.35, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.5, "position": { "x": 2.2, "y": 0.0, "z": -10.3 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -5.0 }, "speed_mps": 5.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.37, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.0, "position": { "x": 2.2, "y": 0.0, "z": -12.8 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -5.0 }, "speed_mps": 5.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.39, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.5, "position": { "x": 2.2, "y": 0.0, "z": -15.3 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -5.0 }, "speed_mps": 5.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.42, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 8.0, "position": { "x": 2.2, "y": 0.0, "z": -17.8 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -5.0 }, "speed_mps": 5.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01", "cam_east_02"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "object_id": "obj_veh_003",
+      "display_label": "White Delivery Truck #3",
+      "class_name": "truck",
+      "subtype": "box_truck",
+      "dominant_color_hex": "#E2E5EA",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 6.8,
+        "width_m": 2.35,
+        "height_m": 2.85,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam1_003"],
+      "association_id": null,
+      "first_seen_s": 0.0,
+      "last_seen_s": 8.0,
+      "max_speed_mps": 5.0,
+      "mean_uncertainty_m": 0.48,
+      "samples": [
+        { "scene_time_s": 0.0, "position": { "x": 22.0, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -5.0, "y": 0.0, "z": 0.0 }, "speed_mps": 5.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.62, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 0.5, "position": { "x": 19.5, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -4.8, "y": 0.0, "z": 0.0 }, "speed_mps": 4.8, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.58, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.0, "position": { "x": 17.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -4.2, "y": 0.0, "z": 0.0 }, "speed_mps": 4.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.54, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.5, "position": { "x": 15.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -3.4, "y": 0.0, "z": 0.0 }, "speed_mps": 3.4, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.50, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": 13.6, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -2.4, "y": 0.0, "z": 0.0 }, "speed_mps": 2.4, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.48, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": 12.6, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.46, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": 12.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 0.0 }, "speed_mps": 0.0, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.45, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.0, "position": { "x": 11.4, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -1.8, "y": 0.0, "z": 0.0 }, "speed_mps": 1.8, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.44, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.5, "position": { "x": 10.2, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -2.8, "y": 0.0, "z": 0.0 }, "speed_mps": 2.8, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.43, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.0, "position": { "x": 8.6, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -3.6, "y": 0.0, "z": 0.0 }, "speed_mps": 3.6, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.42, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.5, "position": { "x": 6.6, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -4.2, "y": 0.0, "z": 0.0 }, "speed_mps": 4.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.41, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 8.0, "position": { "x": 4.4, "y": 0.0, "z": -2.2 }, "velocity_mps": { "x": -4.6, "y": 0.0, "z": 0.0 }, "speed_mps": 4.6, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "object_id": "obj_veh_004",
+      "display_label": "Red Motorcycle #4",
+      "class_name": "motorcycle",
+      "subtype": "commuter_motorcycle",
+      "dominant_color_hex": "#B83B3B",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 2.1,
+        "width_m": 0.8,
+        "height_m": 1.15,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam2_003"],
+      "association_id": null,
+      "first_seen_s": 0.5,
+      "last_seen_s": 5.5,
+      "max_speed_mps": 8.0,
+      "mean_uncertainty_m": 0.39,
+      "samples": [
+        { "scene_time_s": 0.5, "position": { "x": 2.2, "y": 0.0, "z": 22.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.48, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 1.0, "position": { "x": 2.2, "y": 0.0, "z": 18.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.44, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.5, "position": { "x": 2.2, "y": 0.0, "z": 14.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": 2.2, "y": 0.0, "z": 10.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": 2.2, "y": 0.0, "z": 6.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": 2.2, "y": 0.0, "z": 2.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.31, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": 2.2, "y": 0.0, "z": -2.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": 2.2, "y": 0.0, "z": -6.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": 2.2, "y": 0.0, "z": -10.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": 2.2, "y": 0.0, "z": -14.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.44, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": 2.2, "y": 0.0, "z": -18.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": -8.0 }, "speed_mps": 8.0, "yaw_rad": 3.14159, "yaw_provenance": "estimated", "position_uncertainty_m": 0.49, "active_camera_ids": ["cam_east_02"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "object_id": "obj_ped_001",
+      "display_label": "Pedestrian #1 (East Crosswalk)",
+      "class_name": "person",
+      "subtype": "adult_pedestrian",
+      "dominant_color_hex": "#D97742",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 0.6,
+        "width_m": 0.5,
+        "height_m": 1.72,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam1_004"],
+      "association_id": null,
+      "first_seen_s": 0.5,
+      "last_seen_s": 8.0,
+      "max_speed_mps": 1.3,
+      "mean_uncertainty_m": 0.37,
+      "samples": [
+        { "scene_time_s": 0.5, "position": { "x": 7.5, "y": 0.0, "z": -6.0 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.34, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 1.0, "position": { "x": 7.5, "y": 0.0, "z": -5.35 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 1.5, "position": { "x": 7.5, "y": 0.0, "z": -4.7 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": 7.5, "y": 0.0, "z": -4.05 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.32, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": 7.5, "y": 0.0, "z": -3.4 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.32, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": 7.5, "y": 0.0, "z": -2.75 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": 7.5, "y": 0.0, "z": -2.1 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.35, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": 7.5, "y": 0.0, "z": -1.45 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.58, "active_camera_ids": [], "interpolation_mode": "bridged_occlusion", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": 7.5, "y": 0.0, "z": -0.8 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.56, "active_camera_ids": [], "interpolation_mode": "bridged_occlusion", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": 7.5, "y": 0.0, "z": -0.15 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.34, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": 7.5, "y": 0.0, "z": 0.5 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.0, "position": { "x": 7.5, "y": 0.0, "z": 1.15 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.33, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.5, "position": { "x": 7.5, "y": 0.0, "z": 1.8 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.34, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.0, "position": { "x": 7.5, "y": 0.0, "z": 2.45 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.35, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.5, "position": { "x": 7.5, "y": 0.0, "z": 3.1 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.36, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 8.0, "position": { "x": 7.5, "y": 0.0, "z": 3.75 }, "velocity_mps": { "x": 0.0, "y": 0.0, "z": 1.3 }, "speed_mps": 1.3, "yaw_rad": 0.0, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "object_id": "obj_ped_002",
+      "display_label": "Pedestrian #2 (South Crosswalk)",
+      "class_name": "person",
+      "subtype": "adult_pedestrian",
+      "dominant_color_hex": "#5B8A72",
+      "appearance_provenance": "inferred",
+      "dimensions_m": {
+        "length_m": 0.6,
+        "width_m": 0.5,
+        "height_m": 1.68,
+        "provenance": "inferred"
+      },
+      "source_track_ids": ["trk_cam1_005"],
+      "association_id": null,
+      "first_seen_s": 1.5,
+      "last_seen_s": 8.0,
+      "max_speed_mps": 1.2,
+      "mean_uncertainty_m": 0.39,
+      "samples": [
+        { "scene_time_s": 1.5, "position": { "x": 5.4, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.41, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" },
+        { "scene_time_s": 2.0, "position": { "x": 4.8, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 2.5, "position": { "x": 4.2, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.39, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.0, "position": { "x": 3.6, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 3.5, "position": { "x": 3.0, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.0, "position": { "x": 2.4, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 4.5, "position": { "x": 1.8, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.0, "position": { "x": 1.2, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 5.5, "position": { "x": 0.6, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.38, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.0, "position": { "x": 0.0, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.39, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 6.5, "position": { "x": -0.6, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.39, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.0, "position": { "x": -1.2, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.40, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 7.5, "position": { "x": -1.8, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.41, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "smoothed", "provenance": "estimated" },
+        { "scene_time_s": 8.0, "position": { "x": -2.4, "y": 0.0, "z": 7.5 }, "velocity_mps": { "x": -1.2, "y": 0.0, "z": 0.0 }, "speed_mps": 1.2, "yaw_rad": -1.5708, "yaw_provenance": "estimated", "position_uncertainty_m": 0.42, "active_camera_ids": ["cam_north_01"], "interpolation_mode": "observed", "provenance": "estimated" }
+      ],
+      "provenance": "estimated"
+    }
+  ],
+  "camera_tracks": [
+    {
+      "track_id": "trk_cam1_001",
+      "camera_id": "cam_north_01",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "car",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.0,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.91,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.0, "bbox": { "x1_px": 855.0, "y1_px": 82.0, "x2_px": 925.0, "y2_px": 108.0 }, "detection_confidence": 0.90, "projected_ground_raw": { "x": -2.2, "z": -24.0 }, "position_uncertainty_m": 0.42, "outlier_rejected": false },
+        { "sample_index": 8, "camera_time_s": 4.0, "scene_time_s": 4.0, "bbox": { "x1_px": 852.0, "y1_px": 500.0, "x2_px": 928.0, "y2_px": 540.0 }, "detection_confidence": 0.92, "projected_ground_raw": { "x": -2.2, "z": 0.0 }, "position_uncertainty_m": 0.24, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam2_001",
+      "camera_id": "cam_east_02",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "car",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.5,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.89,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.5, "bbox": { "x1_px": 252.0, "y1_px": 548.0, "x2_px": 324.0, "y2_px": 580.0 }, "detection_confidence": 0.88, "projected_ground_raw": { "x": -2.2, "z": -21.0 }, "position_uncertainty_m": 0.39, "outlier_rejected": false },
+        { "sample_index": 7, "camera_time_s": 3.5, "scene_time_s": 4.0, "bbox": { "x1_px": 920.0, "y1_px": 544.0, "x2_px": 1000.0, "y2_px": 580.0 }, "detection_confidence": 0.90, "projected_ground_raw": { "x": -2.2, "z": 0.0 }, "position_uncertainty_m": 0.27, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam1_002",
+      "camera_id": "cam_north_01",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "car",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.0,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.88,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.0, "bbox": { "x1_px": 344.0, "y1_px": 538.0, "x2_px": 424.0, "y2_px": 580.0 }, "detection_confidence": 0.87, "projected_ground_raw": { "x": -18.0, "z": 2.2 }, "position_uncertainty_m": 0.46, "outlier_rejected": false },
+        { "sample_index": 8, "camera_time_s": 4.0, "scene_time_s": 4.0, "bbox": { "x1_px": 938.0, "y1_px": 510.0, "x2_px": 1020.0, "y2_px": 551.0 }, "detection_confidence": 0.89, "projected_ground_raw": { "x": 0.6, "z": 0.6 }, "position_uncertainty_m": 0.31, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam2_002",
+      "camera_id": "cam_east_02",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "car",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.5,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.85,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.5, "bbox": { "x1_px": 988.0, "y1_px": 772.0, "x2_px": 1072.0, "y2_px": 810.0 }, "detection_confidence": 0.84, "projected_ground_raw": { "x": -15.0, "z": 2.2 }, "position_uncertainty_m": 0.44, "outlier_rejected": false },
+        { "sample_index": 7, "camera_time_s": 3.5, "scene_time_s": 4.0, "bbox": { "x1_px": 938.0, "y1_px": 490.0, "x2_px": 1020.0, "y2_px": 529.0 }, "detection_confidence": 0.86, "projected_ground_raw": { "x": 0.6, "z": 0.6 }, "position_uncertainty_m": 0.34, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam1_003",
+      "camera_id": "cam_north_01",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "truck",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.0,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.90,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.0, "bbox": { "x1_px": 1598.0, "y1_px": 442.0, "x2_px": 1730.0, "y2_px": 500.0 }, "detection_confidence": 0.90, "projected_ground_raw": { "x": 22.0, "z": -2.2 }, "position_uncertainty_m": 0.62, "outlier_rejected": false },
+        { "sample_index": 6, "camera_time_s": 3.0, "scene_time_s": 3.0, "bbox": { "x1_px": 1288.0, "y1_px": 440.0, "x2_px": 1412.0, "y2_px": 500.0 }, "detection_confidence": 0.90, "projected_ground_raw": { "x": 12.2, "z": -2.2 }, "position_uncertainty_m": 0.45, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam2_003",
+      "camera_id": "cam_east_02",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "motorcycle",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.5,
+      "last_seen_scene_s": 5.5,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.82,
+      "observations": [
+        { "sample_index": 0, "camera_time_s": 0.0, "scene_time_s": 0.5, "bbox": { "x1_px": 1644.0, "y1_px": 468.0, "x2_px": 1684.0, "y2_px": 500.0 }, "detection_confidence": 0.81, "projected_ground_raw": { "x": 2.2, "z": 22.0 }, "position_uncertainty_m": 0.48, "outlier_rejected": false },
+        { "sample_index": 5, "camera_time_s": 2.5, "scene_time_s": 3.0, "bbox": { "x1_px": 1004.0, "y1_px": 468.0, "x2_px": 1044.0, "y2_px": 500.0 }, "detection_confidence": 0.83, "projected_ground_raw": { "x": 2.2, "z": 2.0 }, "position_uncertainty_m": 0.31, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam1_004",
+      "camera_id": "cam_north_01",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "person",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 0.5,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.84,
+      "observations": [
+        { "sample_index": 1, "camera_time_s": 0.5, "scene_time_s": 0.5, "bbox": { "x1_px": 1188.0, "y1_px": 392.0, "x2_px": 1212.0, "y2_px": 432.0 }, "detection_confidence": 0.84, "projected_ground_raw": { "x": 7.5, "z": -6.0 }, "position_uncertainty_m": 0.34, "outlier_rejected": false },
+        { "sample_index": 10, "camera_time_s": 5.0, "scene_time_s": 5.0, "bbox": { "x1_px": 1188.0, "y1_px": 496.0, "x2_px": 1212.0, "y2_px": 537.0 }, "detection_confidence": 0.84, "projected_ground_raw": { "x": 7.5, "z": -0.15 }, "position_uncertainty_m": 0.34, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "track_id": "trk_cam1_005",
+      "camera_id": "cam_north_01",
+      "tracker_algorithm": "bytetrack_v1",
+      "class_name": "person",
+      "class_provenance": "inferred",
+      "first_seen_scene_s": 1.5,
+      "last_seen_scene_s": 8.0,
+      "observation_count": 2,
+      "mean_detection_confidence": 0.83,
+      "observations": [
+        { "sample_index": 3, "camera_time_s": 1.5, "scene_time_s": 1.5, "bbox": { "x1_px": 1120.0, "y1_px": 635.0, "x2_px": 1146.0, "y2_px": 675.0 }, "detection_confidence": 0.82, "projected_ground_raw": { "x": 5.4, "z": 7.5 }, "position_uncertainty_m": 0.41, "outlier_rejected": false },
+        { "sample_index": 16, "camera_time_s": 8.0, "scene_time_s": 8.0, "bbox": { "x1_px": 870.0, "y1_px": 635.0, "x2_px": 896.0, "y2_px": 675.0 }, "detection_confidence": 0.84, "projected_ground_raw": { "x": -2.4, "z": 7.5 }, "position_uncertainty_m": 0.42, "outlier_rejected": false }
+      ],
+      "provenance": "estimated"
+    }
+  ],
+  "associations": [
+    {
+      "association_id": "assoc_001",
+      "world_object_id": "obj_veh_001",
+      "track_ids": ["trk_cam1_001", "trk_cam2_001"],
+      "camera_ids": ["cam_north_01", "cam_east_02"],
+      "method": "geometric_auto",
+      "decision_status": "confirmed",
+      "scores": {
+        "overlap_duration_s": 7.5,
+        "median_distance_m": 0.42,
+        "velocity_cosine_similarity": 0.99,
+        "geometric_confidence": 0.95,
+        "gemini_visual_confidence": null,
+        "gemini_visual_rationale": null,
+        "combined_confidence": 0.95
+      },
+      "evidence_timestamps_s": [1.0, 4.0, 7.0],
+      "provenance": "estimated"
+    },
+    {
+      "association_id": "assoc_002",
+      "world_object_id": "obj_veh_002",
+      "track_ids": ["trk_cam1_002", "trk_cam2_002"],
+      "camera_ids": ["cam_north_01", "cam_east_02"],
+      "method": "geometric_plus_gemini",
+      "decision_status": "needs_review",
+      "scores": {
+        "overlap_duration_s": 7.5,
+        "median_distance_m": 1.65,
+        "velocity_cosine_similarity": 0.88,
+        "geometric_confidence": 0.72,
+        "gemini_visual_confidence": 0.86,
+        "gemini_visual_rationale": "Both views show a dark blue SUV executing a left turn through the center box from the west approach.",
+        "combined_confidence": 0.81
+      },
+      "evidence_timestamps_s": [3.5, 4.0, 4.5],
+      "provenance": "inferred"
+    }
+  ],
+  "timeline": {
+    "duration_s": 8.0,
+    "default_fps": 30.0,
+    "camera_clips": [
+      {
+        "camera_id": "cam_north_01",
+        "label": "Camera A — North Mast (Synthetic)",
+        "start_scene_s": 0.0,
+        "end_scene_s": 8.0,
+        "proxy_url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_north_01/media/cfr_proxy"
+      },
+      {
+        "camera_id": "cam_east_02",
+        "label": "Camera B — East Corner Pole (Synthetic)",
+        "start_scene_s": 0.5,
+        "end_scene_s": 8.0,
+        "proxy_url": "/api/v1/projects/proj_synthetic_intersection_v1/cameras/cam_east_02/media/cfr_proxy"
+      }
+    ],
+    "object_spans": [
+      {
+        "object_id": "obj_veh_001",
+        "display_label": "Silver Sedan #1",
+        "class_name": "car",
+        "segments": [
+          { "start_s": 0.0, "end_s": 0.5, "mode": "observed", "camera_ids": ["cam_north_01"] },
+          { "start_s": 0.5, "end_s": 8.0, "mode": "observed", "camera_ids": ["cam_north_01", "cam_east_02"] }
+        ]
+      },
+      {
+        "object_id": "obj_veh_002",
+        "display_label": "Dark Blue SUV #2",
+        "class_name": "car",
+        "segments": [
+          { "start_s": 0.0, "end_s": 0.5, "mode": "observed", "camera_ids": ["cam_north_01"] },
+          { "start_s": 0.5, "end_s": 8.0, "mode": "observed", "camera_ids": ["cam_north_01", "cam_east_02"] }
+        ]
+      },
+      {
+        "object_id": "obj_veh_003",
+        "display_label": "White Delivery Truck #3",
+        "class_name": "truck",
+        "segments": [
+          { "start_s": 0.0, "end_s": 8.0, "mode": "observed", "camera_ids": ["cam_north_01"] }
+        ]
+      },
+      {
+        "object_id": "obj_veh_004",
+        "display_label": "Red Motorcycle #4",
+        "class_name": "motorcycle",
+        "segments": [
+          { "start_s": 0.5, "end_s": 5.5, "mode": "observed", "camera_ids": ["cam_east_02"] }
+        ]
+      },
+      {
+        "object_id": "obj_ped_001",
+        "display_label": "Pedestrian #1 (East Crosswalk)",
+        "class_name": "person",
+        "segments": [
+          { "start_s": 0.5, "end_s": 3.5, "mode": "observed", "camera_ids": ["cam_north_01"] },
+          { "start_s": 3.5, "end_s": 5.0, "mode": "bridged_occlusion", "camera_ids": [] },
+          { "start_s": 5.0, "end_s": 8.0, "mode": "observed", "camera_ids": ["cam_north_01"] }
+        ]
+      },
+      {
+        "object_id": "obj_ped_002",
+        "display_label": "Pedestrian #2 (South Crosswalk)",
+        "class_name": "person",
+        "segments": [
+          { "start_s": 1.5, "end_s": 8.0, "mode": "observed", "camera_ids": ["cam_north_01"] }
+        ]
+      }
+    ],
+    "event_markers": [
+      {
+        "event_id": "evt_syn_001",
+        "start_s": 3.0,
+        "end_s": 5.5,
+        "title": "Delivery truck yields for East crosswalk pedestrian",
+        "severity": "notable",
+        "object_ids": ["obj_veh_003", "obj_ped_001"],
+        "provenance": "inferred"
+      },
+      {
+        "event_id": "evt_syn_002",
+        "start_s": 3.0,
+        "end_s": 5.0,
+        "title": "Dark blue SUV left turn across intersection box",
+        "severity": "info",
+        "object_ids": ["obj_veh_002", "obj_veh_001"],
+        "provenance": "inferred"
+      },
+      {
+        "event_id": "evt_syn_003",
+        "start_s": 4.5,
+        "end_s": 6.0,
+        "title": "Southbound sedan clears South crosswalk near Pedestrian #2",
+        "severity": "caution",
+        "object_ids": ["obj_veh_001", "obj_ped_002"],
+        "provenance": "inferred"
+      }
+    ],
+    "interpolation_policy": {
+      "position_method": "cubic_hermite_observed_linear_bridge",
+      "heading_method": "shortest_angle_slerp",
+      "min_speed_for_heading_mps": { "vehicle": 0.45, "pedestrian": 0.25 },
+      "max_interpolation_gap_s": { "vehicle": 0.75, "pedestrian": 0.6 },
+      "extrapolate_beyond_bounds": false
+    }
+  },
+  "confidence": {
+    "overall_grade": "high",
+    "camera_count": 2,
+    "dual_camera_coverage_ratio": 0.33,
+    "mean_position_uncertainty_m": 0.38,
+    "p95_position_uncertainty_m": 0.56,
+    "occluded_gap_count": 1,
+    "camera_metrics": [
+      {
+        "camera_id": "cam_north_01",
+        "calibration_rmse_m": 0.24,
+        "calibration_grade": "good",
+        "sampled_frame_count": 17,
+        "tracked_object_count": 5,
+        "mean_detection_confidence": 0.87,
+        "vfr_detected": false
+      },
+      {
+        "camera_id": "cam_east_02",
+        "calibration_rmse_m": 0.31,
+        "calibration_grade": "good",
+        "sampled_frame_count": 16,
+        "tracked_object_count": 3,
+        "mean_detection_confidence": 0.85,
+        "vfr_detected": false
+      }
+    ],
+    "warnings": [
+      {
+        "code": "SYNTHETIC_FIXTURE_MODE",
+        "severity": "info",
+        "message": "Synthetic test fixture active — data is deterministically generated for development and testing, not derived from real camera footage.",
+        "affected_ids": ["proj_synthetic_intersection_v1"]
+      },
+      {
+        "code": "AMBIGUOUS_CROSS_CAM_MATCH",
+        "severity": "warning",
+        "message": "Association assoc_002 (obj_veh_002) entered the geometric review band and awaits optional human confirmation.",
+        "affected_ids": ["assoc_002", "obj_veh_002"]
+      }
+    ],
+    "disclaimer": "Approximate semantic and spatial visualization only; not forensic-grade measurement. This dataset is an explicitly labeled synthetic test fixture."
+  },
+  "gemini_analysis": {
+    "status": "available",
+    "unavailable_reason": null,
+    "model_info": {
+      "model_id": "synthetic-fixture-stub",
+      "sdk_version": "fixture-1.0.0",
+      "discovered_at_iso": "2026-12-28T07:00:00Z"
+    },
+    "scene_summary": "Synthetic four-way urban intersection observed by two fixed elevated cameras over 8.0 seconds. Four vehicles and two pedestrians traverse the intersection, including a yielding delivery truck on the east approach and an eastbound-to-northbound left turn.",
+    "environment_observations": [
+      "Four-arm two-way urban intersection with crosswalks on all four approaches (synthetic fixture).",
+      "Four corner traffic signal poles and surrounding low-rise perimeter blocks frame the ground plane."
+    ],
+    "events": [
+      {
+        "event_id": "evt_syn_001",
+        "event_type": "vehicle_stop",
+        "title": "Delivery truck yields for East crosswalk pedestrian",
+        "summary": "White Delivery Truck #3 decelerates to a full stop at the east approach between 3.0 s and 5.5 s while Pedestrian #1 crosses southbound on the east crosswalk.",
+        "start_s": 3.0,
+        "end_s": 5.5,
+        "severity": "notable",
+        "involved_object_ids": ["obj_veh_003", "obj_ped_001"],
+        "confidence_level": "high",
+        "uncertainty_note": "Pedestrian #1 undergoes a brief bridged occlusion between 4.0 s and 4.5 s (±0.58 m estimated uncertainty).",
+        "evidence_refs": [
+          {
+            "ref_type": "world_object",
+            "camera_id": "cam_north_01",
+            "object_id": "obj_veh_003",
+            "track_id": "trk_cam1_003",
+            "timestamp_s": 3.0,
+            "end_timestamp_s": 5.5,
+            "note": "Truck speed drops to 0.0 m/s near x = 12.2 m."
+          },
+          {
+            "ref_type": "world_object",
+            "camera_id": "cam_north_01",
+            "object_id": "obj_ped_001",
+            "track_id": "trk_cam1_004",
+            "timestamp_s": 3.5,
+            "end_timestamp_s": 5.0,
+            "note": "Pedestrian crosses east crosswalk with bridged occlusion."
+          }
+        ],
+        "provenance": "inferred"
+      },
+      {
+        "event_id": "evt_syn_002",
+        "event_type": "vehicle_turn",
+        "title": "Dark blue SUV left turn across intersection box",
+        "summary": "Dark Blue SUV #2 enters from the west approach, slows to ~4.0 m/s, and completes a left turn onto the north arm between 3.0 s and 5.0 s.",
+        "start_s": 3.0,
+        "end_s": 5.0,
+        "severity": "info",
+        "involved_object_ids": ["obj_veh_002", "obj_veh_001"],
+        "confidence_level": "medium",
+        "uncertainty_note": "Cross-camera association assoc_002 remains in needs_review status (1.65 m median geometric spread).",
+        "evidence_refs": [
+          {
+            "ref_type": "cross_camera_pair",
+            "camera_id": "cam_north_01",
+            "object_id": "obj_veh_002",
+            "track_id": "trk_cam1_002",
+            "timestamp_s": 4.0,
+            "end_timestamp_s": 4.5,
+            "note": "Heading rotates from +1.57 rad to +3.14 rad."
+          }
+        ],
+        "provenance": "inferred"
+      },
+      {
+        "event_id": "evt_syn_003",
+        "event_type": "close_proximity",
+        "title": "Southbound sedan clears South crosswalk near Pedestrian #2",
+        "summary": "Silver Sedan #1 passes through the south crosswalk around 5.0–5.5 s while Pedestrian #2 is moving westbound along the same crosswalk approximately 3.0 m east.",
+        "start_s": 4.5,
+        "end_s": 6.0,
+        "severity": "caution",
+        "involved_object_ids": ["obj_veh_001", "obj_ped_002"],
+        "confidence_level": "medium",
+        "uncertainty_note": "Approximate ground-plane clearance has combined ±0.44 m positional uncertainty.",
+        "evidence_refs": [
+          {
+            "ref_type": "time_range",
+            "camera_id": "cam_north_01",
+            "object_id": "obj_veh_001",
+            "track_id": "trk_cam1_001",
+            "timestamp_s": 5.0,
+            "end_timestamp_s": 5.5,
+            "note": "Sedan crosses z = 6.0..9.0 m while Pedestrian #2 is at x = 0.6..1.2 m, z = 7.5 m."
+          }
+        ],
+        "provenance": "inferred"
+      }
+    ],
+    "limitations_note": "Synthetic fixture stub output used strictly to validate schema contracts before Phase 4 Gemini runtime integration.",
+    "generated_at_iso": "2026-12-28T07:00:00Z",
+    "cache_key": "synthetic-fixture-v1-cache",
+    "provenance": "inferred"
+  }
+}

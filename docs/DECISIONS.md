@@ -21,12 +21,12 @@ This document tracks key technical decisions, trade-offs, and items explicitly a
 ---
 
 ## ADR-003: Object Detection Backend & Open-Source Licensing
-- **Status:** **Needs Human Approval**
+- **Status:** **Approved (Phase 1A)** — *pending YOLOX weight license verification before Phase 2 bundling*
 - **Context:** The initial proposed stack mentions YOLO and ByteTrack "subject to dependency and license review."
   - **`ultralytics` (YOLOv8 / YOLO11):** Fast setup and strong accuracy, but licensed under **AGPL-3.0** (strong copyleft requiring source release under AGPL if served over a network unless a commercial license is purchased) and pulls PyTorch (~2.5 GB, heavy for Docker/Cloud Run).
-  - **ONNX Runtime (`onnxruntime`, MIT) + Apache-2.0 Detector (e.g., YOLOX-s ONNX or RT-DETRv2 ONNX):** Permissively licensed (**Apache-2.0 / MIT**), tiny install (~60–100 MB), fast CPU-only inference (~10–20 FPS at 640×640 on laptop CPUs), zero PyTorch bloat.
-- **Recommendation:** Implement a clean pluggable `DetectorBackend` interface and default to **ONNX Runtime + YOLOX-s (Apache-2.0)** (or RT-DETR ONNX) for permissive licensing and lean CPU execution. Retain an optional Ultralytics adapter *only* if the team approves AGPL-3.0 compliance.
-- **Trade-offs:** Requires hosting/downloading an open Apache-2.0 ONNX checkpoint on first run (automated download script with SHA-256 verification), vs one-line `pip install ultralytics`.
+  - **ONNX Runtime (`onnxruntime`, MIT) + Apache-2.0 Detector (YOLOX ONNX):** Permissively licensed (**Apache-2.0 / MIT**), tiny install (~60–100 MB), fast CPU-only inference (~10–20 FPS at 640×640 on laptop CPUs), zero PyTorch bloat.
+- **Decision:** Default to **ONNX Runtime + permissively licensed YOLOX detector (`yolox_onnx`)** behind a pluggable `DetectorBackend` interface, verifying exact pretrained checkpoint license before Phase 2 download/execution.
+- **Trade-offs:** Requires verifying and fetching an open Apache-2.0 YOLOX ONNX checkpoint on setup (never committed to Git), in exchange for permissive licensing and lean CPU execution.
 
 ---
 
@@ -78,14 +78,14 @@ This document tracks key technical decisions, trade-offs, and items explicitly a
 
 ---
 
-## ADR-010: Optional Google Cloud Run Deployment Policy
-- **Status:** **Needs Human Approval**
-- **Context:** Local execution is the primary guaranteed mode. Cloud Run deployment is optional if a GCP project, quota, and public/private access model are approved.
-- **Decision Pending:** Whether to deploy Phase 5 containers to Google Cloud Run (and if so, confirm GCP project ID, region, memory/CPU sizing for FFmpeg+ONNX, and `--allow-unauthenticated` vs IAM-protected access). Note: local `gcloud` CLI also showed a bundled-Python path error during Phase 0 inspection and would need local fix or Cloud Shell if Cloud Run deployment is chosen.
+## ADR-010: Google Cloud Run Deployment with Local & Docker Fallback
+- **Status:** **Approved (Phase 1A)** — *GCP provisioning deferred to Phase 5*
+- **Context:** Local execution is the primary guaranteed hackathon fallback, while Cloud Run is the approved target deployment platform.
+- **Decision:** Target **Google Cloud Run** for Phase 5 deployment while preserving 100% functional local (`uvicorn` + `pnpm dev:web`) and Docker Compose execution fallbacks. Keep `REPLAY4D_CONTRACTS_DIR` configurable via env var so containers locate `packages/contracts/` cleanly.
 
 ---
 
-## ADR-011: Demo Source Footage Selection & Licensing
-- **Status:** **Needs Human Approval**
-- **Context:** Replay4D strictly prohibits presenting synthetic fixtures as real camera footage. Real single-camera (and optional dual-camera) urban intersection footage is needed by Phase 2 / Phase 5.
-- **Decision Pending:** Confirm preferred source of real urban intersection test clip(s) (e.g., locally recorded fixed-angle clip, permissive Creative Commons traffic video, or open academic intersection dataset sample) and whether footage may be stored locally only (gitignored) vs bundled.
+## ADR-011: Real Traffic Footage Validation & Licensing
+- **Status:** **Approved (Phase 1A)**
+- **Context:** Replay4D strictly prohibits presenting synthetic fixtures as real camera footage.
+- **Decision:** Use real, appropriately licensed urban traffic intersection footage for Phase 2–5 validation and hackathon demonstration (kept gitignored in local `data/` unless explicitly licensed for repository distribution). Prioritize reliable end-to-end execution over advanced mathematical optimizations.

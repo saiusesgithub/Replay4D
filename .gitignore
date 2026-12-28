@@ -1,0 +1,58 @@
+# Environment files & secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/web/.env.local
+*.pem
+*.key
+service-account*.json
+
+# Node / Next.js / pnpm
+node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+.pnpm-store/
+*.tsbuildinfo
+
+# Python / uv / pytest
+.venv/
+apps/api/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Runtime project data, uploaded footage & generated media (NEVER commit private footage)
+data/
+uploads/
+tmp/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+
+# Generated / downloaded model weights (NEVER commit weights)
+weights/
+models/weights/
+apps/api/weights/
+*.onnx
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+
+# Test artifacts & OS junk
+playwright-report/
+test-results/
+coverage/
+*.log
+.DS_Store
+Thumbs.db

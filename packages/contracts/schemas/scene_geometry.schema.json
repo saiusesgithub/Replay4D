@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/scene_geometry.schema.json",
+  "title": "Replay4D Static Scene Geometry Contracts",
+  "$defs": {
+    "RoadArm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arm_id",
+        "direction_deg",
+        "length_m",
+        "width_m",
+        "lanes_inbound",
+        "lanes_outbound",
+        "has_crosswalk",
+        "has_sidewalk",
+        "provenance"
+      ],
+      "properties": {
+        "arm_id": { "type": "string", "minLength": 1 },
+        "direction_deg": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+        "length_m": { "type": "number", "exclusiveMinimum": 0 },
+        "width_m": { "type": "number", "exclusiveMinimum": 0 },
+        "lanes_inbound": { "type": "integer", "minimum": 0 },
+        "lanes_outbound": { "type": "integer", "minimum": 0 },
+        "has_crosswalk": { "type": "boolean" },
+        "has_sidewalk": { "type": "boolean" },
+        "provenance": { "type": "string", "enum": ["measured", "estimated", "inferred"] }
+      }
+    },
+    "StaticProp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prop_id", "prop_type", "position", "yaw_rad", "scale", "label", "provenance"],
+      "properties": {
+        "prop_id": { "type": "string", "minLength": 1 },
+        "prop_type": {
+          "type": "string",
+          "enum": [
+            "traffic_light",
+            "stop_sign",
+            "street_lamp",
+            "tree",
+            "bollard",
+            "median",
+            "building_block"
+          ]
+        },
+        "position": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "yaw_rad": { "type": "number", "minimum": -3.141593, "maximum": 3.141593 },
+        "scale": { "$ref": "common.schema.json#/$defs/Vec3" },
+        "label": { "type": ["string", "null"] },
+        "provenance": { "type": "string", "enum": ["measured", "estimated", "inferred"] }
+      }
+    },
+    "StaticSceneGeometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment_type",
+        "ground_plane_y_m",
+        "intersection_center",
+        "road_arms",
+        "props",
+        "lighting_preset",
+        "lighting_provenance",
+        "layout_source",
+        "provenance"
+      ],
+      "properties": {
+        "environment_type": { "$ref": "common.schema.json#/$defs/EnvironmentType" },
+        "ground_plane_y_m": { "type": "number", "const": 0 },
+        "intersection_center": { "$ref": "common.schema.json#/$defs/Vec2" },
+        "road_arms": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RoadArm" }
+        },
+        "props": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StaticProp" }
+        },
+        "lighting_preset": { "type": "string", "enum": ["daylight", "overcast", "dusk", "night"] },
+        "lighting_provenance": { "type": "string", "enum": ["inferred", "estimated"] },
+        "layout_source": {
+          "type": "string",
+          "enum": ["parametric_default", "user_edited", "gemini_refined"]
+        },
+        "provenance": { "type": "string", "enum": ["estimated", "inferred"] }
+      }
+    }
+  }
+}

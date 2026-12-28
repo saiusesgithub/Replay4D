@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/scene_reconstruction_bundle.schema.json",
+  "title": "Replay4D SceneReconstructionBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "cameras",
+    "static_scene",
+    "world_objects",
+    "camera_tracks",
+    "associations",
+    "timeline",
+    "confidence",
+    "gemini_analysis"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/SchemaVersion" },
+    "project": { "$ref": "project.schema.json#/$defs/ProjectManifest" },
+    "cameras": {
+      "type": "array",
+      "items": { "$ref": "camera.schema.json#/$defs/CameraConfig" }
+    },
+    "static_scene": { "$ref": "scene_geometry.schema.json#/$defs/StaticSceneGeometry" },
+    "world_objects": {
+      "type": "array",
+      "items": { "$ref": "tracking.schema.json#/$defs/WorldObject" }
+    },
+    "camera_tracks": {
+      "type": "array",
+      "items": { "$ref": "tracking.schema.json#/$defs/CameraTrack" }
+    },
+    "associations": {
+      "type": "array",
+      "items": { "$ref": "fusion_and_confidence.schema.json#/$defs/CrossCameraAssociation" }
+    },
+    "timeline": { "$ref": "timeline.schema.json#/$defs/PlaybackTimeline" },
+    "confidence": { "$ref": "fusion_and_confidence.schema.json#/$defs/ReconstructionConfidenceReport" },
+    "gemini_analysis": { "$ref": "gemini.schema.json#/$defs/GeminiSceneAnalysis" }
+  }
+}
