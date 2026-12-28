@@ -35,9 +35,9 @@ PROMPT_VERSION = "replay4d-gemini-v2"
 
 class _SuggestedRoadArmPayload(BaseModel):
     arm_id: str
-    direction_deg: float = Field(ge=0, lt=360)
-    length_m: float = Field(gt=0)
-    width_m: float = Field(gt=0)
+    direction_deg: float = Field(ge=0.0, le=359.99)
+    length_m: float = Field(ge=1.0)
+    width_m: float = Field(ge=1.0)
     lanes_inbound: int = Field(ge=0)
     lanes_outbound: int = Field(ge=0)
     has_crosswalk: bool = False
@@ -57,6 +57,31 @@ class _SuggestedPropPayload(BaseModel):
     x_m: float
     z_m: float
     label: str | None = None
+
+
+class _EvidenceRefPayload(BaseModel):
+    ref_type: Literal["camera_frame", "world_object", "time_range", "cross_camera_pair"]
+    camera_id: str | None = None
+    object_id: str | None = None
+    track_id: str | None = None
+    timestamp_s: float | None = Field(default=None, ge=0)
+    end_timestamp_s: float | None = Field(default=None, ge=0)
+    note: str = Field(min_length=1)
+
+
+def _to_evidence_refs(refs: list[_EvidenceRefPayload]) -> list[EvidenceReference]:
+    return [
+        EvidenceReference(
+            ref_type=r.ref_type,
+            camera_id=r.camera_id,
+            object_id=r.object_id,
+            track_id=r.track_id,
+            timestamp_s=r.timestamp_s,
+            end_timestamp_s=r.end_timestamp_s,
+            note=r.note.strip() or "Observed in scene evidence.",
+        )
+        for r in refs
+    ]
 
 
 class _EventPayload(BaseModel):
@@ -79,7 +104,7 @@ class _EventPayload(BaseModel):
     involved_object_ids: list[str] = Field(default_factory=list)
     confidence_level: Literal["high", "medium", "low"]
     uncertainty_note: str
-    evidence_refs: list[EvidenceReference] = Field(default_factory=list)
+    evidence_refs: list[_EvidenceRefPayload] = Field(default_factory=list)
 
 
 class _SceneAnalysisLLMPayload(BaseModel):
@@ -185,7 +210,7 @@ def _to_scene_events(events: list[_EventPayload]) -> list[SceneEventAnnotation]:
                 involved_object_ids=evt.involved_object_ids,
                 confidence_level=evt.confidence_level,
                 uncertainty_note=evt.uncertainty_note,
-                evidence_refs=evt.evidence_refs,
+                evidence_refs=_to_evidence_refs(evt.evidence_refs),
                 provenance="inferred",
             )
         )

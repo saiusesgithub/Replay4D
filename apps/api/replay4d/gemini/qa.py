@@ -7,7 +7,9 @@ from pydantic import BaseModel, Field
 
 from replay4d.config import get_settings
 from replay4d.gemini.analyzer import (
+    _EvidenceRefPayload,
     _build_image_part,
+    _to_evidence_refs,
     call_gemini_structured,
     make_genai_client,
 )
@@ -15,7 +17,6 @@ from replay4d.gemini.context_builder import build_trajectory_digest, extract_key
 from replay4d.gemini.model_registry import discover_gemini_model
 from replay4d.gemini.validator import sanitize_query_response
 from replay4d.models import (
-    EvidenceReference,
     GeminiQueryRequest,
     GeminiQueryResponse,
     SceneReconstructionBundle,
@@ -27,7 +28,7 @@ class _QueryLLMPayload(BaseModel):
     answer: str
     confidence_level: Literal["high", "medium", "low", "unavailable"]
     uncertainty_note: str
-    evidence_refs: list[EvidenceReference] = Field(default_factory=list)
+    evidence_refs: list[_EvidenceRefPayload] = Field(default_factory=list)
     suggested_focus_timestamp_s: float | None = Field(default=None, ge=0)
     suggested_object_ids: list[str] = Field(default_factory=list)
 
@@ -140,7 +141,7 @@ def query_scene(
         answer=parsed.answer,
         confidence_level=parsed.confidence_level,
         uncertainty_note=parsed.uncertainty_note,
-        evidence_refs=parsed.evidence_refs,
+        evidence_refs=_to_evidence_refs(parsed.evidence_refs),
         suggested_focus_timestamp_s=parsed.suggested_focus_timestamp_s,
         suggested_object_ids=parsed.suggested_object_ids,
         model_info=model_info,

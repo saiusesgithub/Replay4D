@@ -317,3 +317,21 @@ def test_highway_layout_refinement_replaces_default_intersection_and_preserves_s
     )
     errs = [e.message for e in validator.iter_errors(updated_bundle.model_dump(mode="json"))]
     assert not errs, f"Refined highway bundle failed schema validation: {errs}"
+
+
+def test_llm_payload_schemas_accepted_by_google_genai_sdk() -> None:
+    from google.genai import types
+
+    from replay4d.gemini.analyzer import _SceneAnalysisLLMPayload
+    from replay4d.gemini.qa import _QueryLLMPayload
+
+    for payload_cls in (_SceneAnalysisLLMPayload, _QueryLLMPayload):
+        schema_str = json.dumps(payload_cls.model_json_schema())
+        for forbidden in ("additionalProperties", "exclusiveMinimum", "exclusiveMaximum"):
+            assert forbidden not in schema_str, f"{payload_cls.__name__} emitted {forbidden}"
+        cfg = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=payload_cls,
+            temperature=0.2,
+        )
+        assert cfg.response_schema is payload_cls
