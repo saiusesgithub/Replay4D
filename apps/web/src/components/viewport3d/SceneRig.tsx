@@ -57,8 +57,8 @@ export function SceneLighting() {
         intensity={1.9}
         color="#FFF4E4"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-left={-36}
         shadow-camera-right={36}
         shadow-camera-top={36}
@@ -89,7 +89,7 @@ export function SceneLighting() {
 export function CameraRigController() {
   const { camera } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
-  const targetPos = useRef(new Vector3(-26, 22, 26));
+  const targetPos = useRef(new Vector3(-11, 21, 27));
   const targetLook = useRef(new Vector3(0, 0, 0));
   const isTransitioning = useRef(false);
 
@@ -104,7 +104,7 @@ export function CameraRigController() {
       targetLook.current.set(0, 0, 0);
       isTransitioning.current = true;
     } else if (cameraPreset === "perspective") {
-      targetPos.current.set(-26, 22, 26);
+      targetPos.current.set(-11, 21, 27);
       targetLook.current.set(0, 0, 0);
       isTransitioning.current = true;
     } else if (cameraPreset === "camera_pov") {
@@ -140,11 +140,11 @@ export function CameraRigController() {
           state.bundle.timeline.interpolation_policy
         );
         if (evalState.visible) {
-          const backX = -Math.sin(evalState.yaw_rad) * 11;
-          const backZ = -Math.cos(evalState.yaw_rad) * 11;
+          const backX = -Math.sin(evalState.yaw_rad) * 9.5;
+          const backZ = -Math.cos(evalState.yaw_rad) * 9.5;
           const desiredCam = new Vector3(
             evalState.position.x + backX,
-            6.8,
+            7.5,
             evalState.position.z + backZ
           );
           const desiredLook = new Vector3(evalState.position.x, 1.0, evalState.position.z);

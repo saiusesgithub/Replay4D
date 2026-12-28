@@ -68,7 +68,7 @@ function FrustumGizmo({
       {frustumLines.map((pts, idx) => (
         <Line key={idx} points={pts} color={accent} lineWidth={isActive ? 1.8 : 1.0} transparent opacity={isActive ? 0.85 : 0.45} />
       ))}
-      <Html position={[0, 0.75, 0]} center style={{ pointerEvents: "none" }}>
+      <Html position={[0, 0.75, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
         <div
           className="font-mono-tabular whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-none"
           style={{

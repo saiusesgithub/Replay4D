@@ -111,7 +111,7 @@ export const useWorkstationStore = create<WorkstationState>((set, get) => ({
     trails: true,
     uncertainty: true,
     labels: true,
-    frustums: true,
+    frustums: false,
     grid: true,
   },
   workspaceMode: "replay",

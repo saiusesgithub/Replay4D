@@ -1,5 +1,5 @@
-import { ReplayMilestoneAShell } from "@/components/ReplayMilestoneAShell";
+import { WorkstationShell } from "@/components/workstation/WorkstationShell";
 
 export default function HomePage() {
-  return <ReplayMilestoneAShell />;
+  return <WorkstationShell />;
 }

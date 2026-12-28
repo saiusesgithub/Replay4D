@@ -218,6 +218,7 @@ function TrackedObjectActor({
           <Html
             position={[0, obj.dimensions_m.height_m + 0.55, 0]}
             center
+            zIndexRange={[1, 0]}
             style={{ pointerEvents: "none" }}
           >
             <div

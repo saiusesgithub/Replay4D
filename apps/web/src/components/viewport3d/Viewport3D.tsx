@@ -46,8 +46,8 @@ export function Viewport3D() {
     <div className="relative h-full w-full select-none overflow-hidden bg-[#14171D]">
       <Canvas
         shadows
-        dpr={[1, 2]}
-        camera={{ position: [-26, 22, 26], fov: 42, near: 0.2, far: 300 }}
+        dpr={[1, 1.5]}
+        camera={{ position: [-11, 21, 27], fov: 42, near: 0.2, far: 300 }}
         onPointerMissed={() => selectObject(null)}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
@@ -78,7 +78,7 @@ export function Viewport3D() {
       </Canvas>
 
       {/* Top HUD row (flex-wrap avoids overlap at narrow viewport widths) */}
-      <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-20 flex flex-wrap items-center justify-between gap-2">
         <div
           className="border px-2 py-1 font-mono-tabular text-[11px]"
           style={{
@@ -126,7 +126,7 @@ export function Viewport3D() {
 
       {/* Bottom-left camera preset segmented bar */}
       <div
-        className="absolute bottom-2.5 left-2.5 flex items-center border"
+        className="absolute bottom-2.5 left-2.5 z-20 flex items-center border"
         style={{
           backgroundColor: "rgba(17, 18, 20, 0.82)",
           borderColor: "var(--border-hairline)",
