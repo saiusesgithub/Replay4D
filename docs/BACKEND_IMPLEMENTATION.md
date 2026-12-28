@@ -69,9 +69,11 @@ Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `2
 
 ## Verification & Demo Preparation (`feat/vijay-backend-pipeline`)
 
-### Primary Demo Footage Selection & Licensing
-- **Primary Clip (`data/demo_footage/demo_primary.mp4`, gitignored):** `1280×720` H.264 `25.00 FPS` `21.52 s` downscale of `vehicles.mp4` (`3840×2160` 4K, `35.3 MB`) listed in the MIT-licensed [`roboflow/supervision`](https://github.com/roboflow/supervision) repository (`https://media.roboflow.com/supervision/video-examples/vehicles.mp4`).
+### Primary Demo Footage Selection & Separate Media Licensing Audit
+- **Primary Clip (`data/demo_footage/demo_primary.mp4`, gitignored):** `1280×720` H.264 `25.00 FPS` `21.52 s` downscale of `vehicles.mp4` (`3840×2160` 4K, `35.3 MB`) referenced by [`roboflow/supervision`](https://github.com/roboflow/supervision) (`https://media.roboflow.com/supervision/video-examples/vehicles.mp4`).
   - Camera stillness check (sparse LK optical flow median shift): **`1.03 px`** (fixed elevated overpass view, clear daylight, 6 crisp painted lanes, cars + box trucks).
+  - **Media Asset License vs. Repository Code License:** Inspection of `roboflow/supervision` (`docs/assets.md`, `supervision/assets/list.py`, `supervision/assets/downloader.py`) and `ffprobe` container metadata (`major_brand=isom`, `encoder=Lavf58.76.100`, **no embedded copyright/license tags**) confirms that the **MIT License covers only the `roboflow/supervision` source code**, NOT an explicit standalone redistribution license for the externally hosted CDN MP4 binary.
+  - **Redistribution & Demo Policy:** Treat `vehicles.mp4` as **ephemeral local download/testing only** via `scripts/prepare_demo.py` into gitignored `data/demo_footage/`. **Never commit or redistribute `vehicles.mp4` in Git or public artifacts.** For public redistribution or commercial use, substitute explicitly licensed footage (e.g., OpenCV `vtest.avi` under **Apache-2.0**, Intel `sample-videos` under **CC-BY 4.0**, or verified CC0/self-recorded clips).
   - Rejected candidates after visual & stillness inspection: `Jane_M._Byrne_Interchange_Traffic.webm` (moving aerial drone, `67.58 px` shift, multi-level highway overpass violating planar `Y=0`), `Tirana_traffic_lights.webm` (eye-level camera, `12.51 px` shift), `car-detection.mp4` (moving camera, `72.53 px` shift).
   - Secondary urban pedestrian + vehicle test clip retained: `vtest_12s.mp4` (OpenCV **Apache-2.0**, `0.04 px` tripod shift).
 - **Multi-Camera Open Footage Limitation:** Public synchronized multi-camera intersection datasets investigated (`COSMOS cosmos-intersection-video-v1`, NVIDIA AI City / CityFlow) require portal reCAPTCHA or registration forms. No portal gate was bypassed, and unrelated videos are never paired as synchronized views.
@@ -85,9 +87,9 @@ Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `2
    - Tracking: `129` sampled frames in `26.56 s` (job wall-clock), `10` world objects, `0` short tracks (`<4` samples), `0` yaw flips (`>45°/step`), `0` duplicate tracks, `mean_jitter_2nd_diff_rms = 0.5211 m`, `mean_unc = 1.37 m`, `p95_unc = 3.6085 m`, `31` SSE events captured, **0 Draft 2020-12 JSON Schema errors**.
    - Longest continuous track: `truck` tracked **`13.68 s` / `82` frames**.
 
-### Live Gemini Verification Status
-- **BLOCKER:** `GEMINI_API_KEY` is currently **empty** in `Replay4D/.env` and environment variables.
-- Added [verify_live_gemini.py](../apps/api/scripts/verify_live_gemini.py) which fails closed (non-zero exit) when no key is set and never treats mocked/offline output as live verification.
+### Gemini Road-Layout Refinement (`replay4d-gemini-v2`) & Live Verification Status
+- **RoadArm Layout Refinement (`gemini/analyzer.py`, `gemini/validator.py`):** Upgraded scene analysis schema to include `suggested_road_arms` so Gemini can infer the actual road layout (e.g., a 2-arm divided 6-lane highway corridor, `lanes_inbound=3`, `lanes_outbound=3`, `has_crosswalk=false`) instead of keeping the default 4-way `urban_intersection` parametric cross. `apply_inferred_layout_safely` clamps arm bounds, tags every arm `provenance="inferred"`, places props outside the updated carriageway half-width, sets `layout_source="gemini_refined"`, and never mutates deterministic `WorldObject.samples`. Verified via unit + Draft 2020-12 schema test (`25/25` pytest suite).
+- **Live Verification Status (`BLOCKED`):** `GEMINI_API_KEY` is still **empty** in `Replay4D/.env` and environment variables. [verify_live_gemini.py](../apps/api/scripts/verify_live_gemini.py) checks trajectory immutability (`bundle.world_objects == original_objects`), compares before/after `StaticSceneGeometry`, evaluates `highway_6lane_inferred`, and fails closed (non-zero exit) when no key is set. Never treats mocked/offline output as live verification.
 - See [BACKEND_INTEGRATION_HANDOFF.md](BACKEND_INTEGRATION_HANDOFF.md) for exact startup commands, captured API/SSE payloads, and reproducible demo instructions.
 
 ---

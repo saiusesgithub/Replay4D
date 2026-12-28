@@ -12,6 +12,7 @@ from replay4d.gemini.context_builder import (
 from replay4d.gemini.model_registry import discover_gemini_model, list_eligible_models
 from replay4d.gemini.qa import query_scene
 from replay4d.gemini.validator import (
+    apply_inferred_layout_safely,
     apply_inferred_props_safely,
     build_validated_scene_analysis,
     sanitize_event_annotations,
@@ -22,6 +23,7 @@ from replay4d.gemini.validator import (
 __all__ = [
     "PROMPT_VERSION",
     "analyze_scene",
+    "apply_inferred_layout_safely",
     "apply_inferred_props_safely",
     "build_trajectory_digest",
     "build_validated_scene_analysis",

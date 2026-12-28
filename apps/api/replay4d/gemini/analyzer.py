@@ -15,7 +15,7 @@ from replay4d.gemini.context_builder import (
 )
 from replay4d.gemini.model_registry import discover_gemini_model
 from replay4d.gemini.validator import (
-    apply_inferred_props_safely,
+    apply_inferred_layout_safely,
     build_validated_scene_analysis,
 )
 from replay4d.models import (
@@ -30,7 +30,18 @@ from replay4d.models import (
 from replay4d.scene.builder import default_unavailable_gemini_analysis
 from replay4d.storage import ProjectStore
 
-PROMPT_VERSION = "replay4d-gemini-v1"
+PROMPT_VERSION = "replay4d-gemini-v2"
+
+
+class _SuggestedRoadArmPayload(BaseModel):
+    arm_id: str
+    direction_deg: float = Field(ge=0, lt=360)
+    length_m: float = Field(gt=0)
+    width_m: float = Field(gt=0)
+    lanes_inbound: int = Field(ge=0)
+    lanes_outbound: int = Field(ge=0)
+    has_crosswalk: bool = False
+    has_sidewalk: bool = False
 
 
 class _SuggestedPropPayload(BaseModel):
@@ -75,6 +86,7 @@ class _SceneAnalysisLLMPayload(BaseModel):
     scene_summary: str
     lighting_preset: Literal["daylight", "overcast", "dusk", "night"] = "daylight"
     environment_observations: list[str] = Field(default_factory=list)
+    suggested_road_arms: list[_SuggestedRoadArmPayload] = Field(default_factory=list)
     suggested_props: list[_SuggestedPropPayload] = Field(default_factory=list)
     events: list[_EventPayload] = Field(default_factory=list)
     limitations_note: str
@@ -235,8 +247,14 @@ def analyze_scene(
 
     contents: list[Any] = [
         (
-            "Analyze this fixed-camera urban traffic scene using the deterministic trajectory digest "
-            "and representative keyframes. Identify road layout/lighting observations, suggest safe "
+            "Analyze this fixed-camera traffic scene using the deterministic trajectory digest "
+            "and representative keyframes. Carefully inspect the actual road geometry — do NOT "
+            "assume it is a 4-way urban intersection! Populate `suggested_road_arms` to match "
+            "the actual visible road layout using the 4m calibrated ground grid (e.g., if it is a "
+            "divided straight highway/motorway corridor, emit 2 opposing arms along 0 and 180 deg "
+            "with accurate total carriageway width_m and actual lanes_inbound / lanes_outbound counts, "
+            "with has_crosswalk=false and has_sidewalk=false; if it is a 4-way intersection, emit 4 arms "
+            "with crosswalks/sidewalks as visible). Also identify lighting observations, suggest safe "
             "static environmental props outside active drivable lanes, and detect meaningful traffic "
             "events grounded strictly in the provided object_ids, camera_ids, and timeline timestamps.\n\n"
             f"TRAJECTORY_DIGEST_JSON:\n{json.dumps(digest, indent=2)}"
@@ -304,8 +322,9 @@ def analyze_scene(
 
     updated_scene = bundle.static_scene
     if request.include_layout_refinement:
-        updated_scene = apply_inferred_props_safely(
+        updated_scene = apply_inferred_layout_safely(
             static_scene=bundle.static_scene,
+            suggested_road_arms=[a.model_dump() for a in parsed.suggested_road_arms],
             suggested_props=[p.model_dump() for p in parsed.suggested_props],
             lighting_preset=parsed.lighting_preset,
         )

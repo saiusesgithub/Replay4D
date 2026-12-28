@@ -224,3 +224,96 @@ def test_query_scene_grounding_and_unconfigured_degradation(tmp_path: Path, monk
     assert ans.suggested_object_ids == [real_obj_id]
     assert ans.suggested_focus_timestamp_s == pytest.approx(fixture.timeline.duration_s, abs=1e-3)
     assert ans.model_info is not None and ans.model_info.model_id == "gemini-2.5-flash"
+
+
+def test_highway_layout_refinement_replaces_default_intersection_and_preserves_samples(
+    tmp_path: Path,
+) -> None:
+    from jsonschema import Draft202012Validator, FormatChecker
+    from referencing import Registry, Resource
+
+    from replay4d.contracts_loader import get_schemas_dir
+
+    fixture = load_synthetic_intersection_fixture()
+    original_objects = copy.deepcopy(fixture.world_objects)
+    store = ProjectStore(tmp_path / "data")
+
+    highway_llm_json = json.dumps(
+        {
+            "scene_summary": "Six-lane divided motorway/highway corridor captured from an elevated overpass.",
+            "lighting_preset": "daylight",
+            "environment_observations": [
+                "Straight divided highway with three inbound lanes and three outbound lanes.",
+                "Central metal guardrail median separating opposing traffic flows.",
+                "No pedestrian crosswalks or urban sidewalks visible.",
+            ],
+            "suggested_road_arms": [
+                {
+                    "arm_id": "arm_south_hwy",
+                    "direction_deg": 0.0,
+                    "length_m": 55.0,
+                    "width_m": 28.0,
+                    "lanes_inbound": 3,
+                    "lanes_outbound": 3,
+                    "has_crosswalk": False,
+                    "has_sidewalk": False,
+                },
+                {
+                    "arm_id": "arm_north_hwy",
+                    "direction_deg": 180.0,
+                    "length_m": 55.0,
+                    "width_m": 28.0,
+                    "lanes_inbound": 3,
+                    "lanes_outbound": 3,
+                    "has_crosswalk": False,
+                    "has_sidewalk": False,
+                },
+            ],
+            "suggested_props": [
+                {"prop_type": "median", "x_m": 0.0, "z_m": 0.0, "label": "Central Guardrail"},
+                {"prop_type": "street_lamp", "x_m": 18.0, "z_m": 5.0, "label": "Highway Gantry"},
+            ],
+            "events": [],
+            "limitations_note": "Road layout inferred from keyframes and 4m calibrated ground grid.",
+        }
+    )
+
+    client = _FakeGenAIClient(_sample_catalog(), [highway_llm_json])
+    analysis, refined_scene = analyze_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiAnalyzeRequest(force_refresh=True, include_layout_refinement=True),
+        client=client,
+    )
+    assert analysis.status == "available"
+    assert refined_scene.layout_source == "gemini_refined"
+    assert refined_scene.provenance == "inferred"
+    assert len(refined_scene.road_arms) == 2
+    for arm in refined_scene.road_arms:
+        assert arm.width_m == 28.0
+        assert arm.lanes_inbound == 3
+        assert arm.lanes_outbound == 3
+        assert arm.has_crosswalk is False
+        assert arm.provenance == "inferred"
+
+    # Deterministic WorldObjects must be completely unchanged
+    assert fixture.world_objects == original_objects
+
+    # Validate refined bundle against Draft 2020-12 JSON Schema
+    schemas_dir = get_schemas_dir()
+    reg = Registry()
+    loaded = {}
+    for sf in sorted(schemas_dir.glob("*.schema.json")):
+        schema = json.loads(sf.read_text(encoding="utf-8"))
+        loaded[sf.name] = schema
+        reg = reg.with_resource(schema["$id"], Resource.from_contents(schema))
+    validator = Draft202012Validator(
+        loaded["scene_reconstruction_bundle.schema.json"],
+        registry=reg,
+        format_checker=FormatChecker(),
+    )
+    updated_bundle = fixture.model_copy(
+        update={"static_scene": refined_scene, "gemini_analysis": analysis}
+    )
+    errs = [e.message for e in validator.iter_errors(updated_bundle.model_dump(mode="json"))]
+    assert not errs, f"Refined highway bundle failed schema validation: {errs}"
