@@ -381,6 +381,37 @@ def update_camera_calibration(
     return solved
 
 
+@router.put(
+    "/{camera_id}/sync",
+    response_model=CameraSyncConfig,
+    responses={404: {"model": ApiErrorResponse}},
+)
+def update_camera_sync(
+    project_id: str,
+    camera_id: str,
+    payload: CameraSyncConfig,
+) -> CameraSyncConfig:
+    store = get_project_store()
+    manifest = store.get_project(project_id)
+    cam = store.get_camera(project_id, camera_id)
+    if manifest is None or cam is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ApiErrorResponse(
+                code="CAMERA_NOT_FOUND",
+                message=f"Camera '{camera_id}' in project '{project_id}' was not found.",
+                detail=None,
+            ).model_dump(),
+        )
+    updated_cam = cam.model_copy(update={"sync": payload})
+    store.save_camera(project_id, updated_cam)
+    rev_hash = store.compute_revision_hash(project_id, cameras=store.list_cameras(project_id))
+    store.save_project(
+        manifest.model_copy(update={"revision_hash": rev_hash, "updated_at_iso": utc_now()})
+    )
+    return payload
+
+
 def _serve_camera_media(
     project_id: str,
     camera_id: str,

@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from replay4d.contracts_loader import load_synthetic_intersection_fixture
+from replay4d.cv.fusion import rebuild_fusion_with_association_decision
 from replay4d.jobs import get_job_manager
 from replay4d.models import (
     ApiErrorResponse,
@@ -18,6 +19,7 @@ from replay4d.models import (
     StaticSceneGeometry,
     TrajectoriesResponse,
 )
+from replay4d.scene import build_confidence_report, build_playback_timeline
 from replay4d.storage import get_project_store
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["reconstruction-and-jobs"])
@@ -226,21 +228,75 @@ def get_trajectories(project_id: str) -> TrajectoriesResponse:
 @router.patch(
     "/associations/{association_id}",
     response_model=CrossCameraAssociation,
-    responses={501: {"model": ApiErrorResponse}},
+    responses={400: {"model": ApiErrorResponse}, 404: {"model": ApiErrorResponse}},
 )
 def decide_cross_camera_association(
     project_id: str,
     association_id: str,
     payload: AssociationDecisionRequest,
 ) -> CrossCameraAssociation:
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=ApiErrorResponse(
-            code="NOT_IMPLEMENTED_MILESTONE_C",
-            message="Cross-camera association confirmation is scheduled for Milestone C.",
-            detail=(
-                f"Validated decision '{payload.decision_status}' for "
-                f"association '{association_id}' in project '{project_id}'."
-            ),
-        ).model_dump(),
+    fixture = load_synthetic_intersection_fixture()
+    if project_id == fixture.project.project_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ApiErrorResponse(
+                code="SYNTHETIC_PROJECT_READONLY",
+                message="Cannot modify cross-camera associations on the read-only synthetic fixture.",
+                detail=None,
+            ).model_dump(),
+        )
+
+    store = get_project_store()
+    bundle = store.get_bundle(project_id)
+    if bundle is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ApiErrorResponse(
+                code="SCENE_NOT_FOUND",
+                message=f"Reconstruction bundle for project '{project_id}' was not found.",
+                detail=None,
+            ).model_dump(),
+        )
+
+    try:
+        updated_assoc, updated_objs, updated_assocs = rebuild_fusion_with_association_decision(
+            world_objects=bundle.world_objects,
+            associations=bundle.associations,
+            association_id=association_id,
+            decision_status=payload.decision_status,
+        )
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ApiErrorResponse(
+                code="ASSOCIATION_NOT_FOUND",
+                message=str(exc),
+                detail=None,
+            ).model_dump(),
+        ) from exc
+
+    sampled_counts = {m.camera_id: m.sampled_frame_count for m in bundle.confidence.camera_metrics}
+    updated_timeline = build_playback_timeline(
+        cameras=bundle.cameras,
+        world_objects=updated_objs,
+        events=bundle.gemini_analysis.events,
     )
+    updated_confidence = build_confidence_report(
+        cameras=bundle.cameras,
+        camera_tracks=bundle.camera_tracks,
+        world_objects=updated_objs,
+        associations=updated_assocs,
+        gemini_analysis=bundle.gemini_analysis,
+        sampled_frame_counts=sampled_counts,
+    )
+    store.save_bundle(
+        bundle.model_copy(
+            update={
+                "world_objects": updated_objs,
+                "associations": updated_assocs,
+                "timeline": updated_timeline,
+                "confidence": updated_confidence,
+            }
+        )
+    )
+    return updated_assoc

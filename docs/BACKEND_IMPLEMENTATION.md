@@ -57,6 +57,16 @@ Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `2
 
 ---
 
+## Milestone C — Synchronized Multi-Camera Reconstruction
+
+### Architecture Summary (`apps/api/replay4d/cv/fusion.py`)
+- **Manual Temporal Sync Endpoint (`routes/cameras.py`)**: `PUT /api/v1/projects/{id}/cameras/{camera_id}/sync` (accepting `CameraSyncConfig`) aligns Camera B's local clock into unified `scene_time_s` (`sync_offset_s`). Sync updates are also accepted inline on `PUT .../calibration`.
+- **Cross-Camera Track Association (`cv/fusion.py`)**: Class-family gating (`light_vehicle`, `heavy_vehicle`, `two_wheeler`, `pedestrian`), temporal overlap requirement (`>= 0.5 s`), median ground-plane distance and velocity cosine similarity scoring, hard outlier gates (`d_med > 4.5 m` or opposing velocity `cos_v < 0.0`), and Hungarian bipartite matching (`scipy.optimize.linear_sum_assignment`).
+- **Inverse-Variance Spatial Fusion**: Confident matches (`d_med <= 1.5 m`, `cos_v >= 0.7`) are fused at overlapping timestamps via `w_c = 1 / σ_c²`, strictly reducing uncertainty vs grazing single-camera views while preserving single-camera observations outside overlap windows (`active_camera_ids` per sample, zero extrapolation across occlusions).
+- **Review & Override Endpoint (`routes/reconstruction.py`)**: Ambiguous matches (`1.5 m < d_med <= 4.5 m`) are emitted as `needs_review` with `AMBIGUOUS_CROSS_CAM_MATCH` warning. `PATCH /api/v1/projects/{id}/associations/{association_id}` applies user `confirmed` / `rejected` overrides and updates the persisted bundle, timeline, and `dual_camera_coverage_ratio`.
+
+---
+
 ## AI Assistance Attribution
 
 - **Vijay Kumar Amani** directed architecture priorities, branch discipline, ownership boundaries, and milestone verification.

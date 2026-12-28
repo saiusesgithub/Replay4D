@@ -8,6 +8,7 @@ from replay4d.cv.detector import (
     YoloxOnnxDetector,
     get_detector,
 )
+from replay4d.cv.fusion import fuse_multi_camera_tracks, rebuild_fusion_with_association_decision
 from replay4d.cv.projection import (
     CLASS_DIMENSIONS_M,
     clamp_yaw,
@@ -35,10 +36,12 @@ __all__ = [
     "clamp_yaw",
     "compute_sha256",
     "ensure_weights",
+    "fuse_multi_camera_tracks",
     "get_detector",
     "kalman_rts_smooth",
     "nominal_dimensions",
     "project_ground_point_with_uncertainty",
     "project_tracks_to_world",
+    "rebuild_fusion_with_association_decision",
     "solve_camera_calibration",
 ]
