@@ -4,9 +4,11 @@ import {
   createProject,
   decideAssociation,
   postGeminiQuery,
+  resolveMediaUrl,
   startReconstruction,
   triggerGeminiAnalysis,
   updateCameraCalibration,
+  updateCameraSync,
 } from "@/lib/api";
 
 describe("@replay4d/web typed API client & honest 501 handling", () => {
@@ -157,5 +159,33 @@ describe("@replay4d/web typed API client & honest 501 handling", () => {
     );
     expect(res.query_id).toBe("qry_001");
     expect(res.evidence_refs[0].object_id).toBe("obj_veh_003");
+  });
+
+  it("resolves backend-relative media URLs while preserving absolute and blob URLs", () => {
+    expect(
+      resolveMediaUrl("/api/v1/projects/p1/cameras/c1/media/cfr_proxy", "http://127.0.0.1:8010")
+    ).toBe("http://127.0.0.1:8010/api/v1/projects/p1/cameras/c1/media/cfr_proxy");
+    expect(
+      resolveMediaUrl("blob:http://localhost:3000/abc-123", "http://127.0.0.1:8010")
+    ).toBe("blob:http://localhost:3000/abc-123");
+    expect(
+      resolveMediaUrl("https://example.com/frame.jpg", "http://127.0.0.1:8010")
+    ).toBe("https://example.com/frame.jpg");
+  });
+
+  it("validates PUT /sync responses with CameraSyncConfigSchema", async () => {
+    const syncPayload = {
+      is_master: false,
+      sync_offset_s: 0.42,
+      sync_method: "manual_event_alignment" as const,
+      anchor_camera_time_s: 2.0,
+      anchor_master_time_s: 2.42,
+      estimated_sync_error_s: 0.04,
+      provenance: "estimated" as const,
+    };
+    mockFetch(200, "OK", syncPayload);
+    const res = await updateCameraSync("proj_real", "cam_b", syncPayload, "http://127.0.0.1:8010");
+    expect(res.sync_offset_s).toBeCloseTo(0.42);
+    expect(res.sync_method).toBe("manual_event_alignment");
   });
 });

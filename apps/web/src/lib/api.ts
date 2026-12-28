@@ -1,6 +1,7 @@
 import {
   ApiErrorResponseSchema,
   CameraCalibrationSchema,
+  CameraSyncConfigSchema,
   CrossCameraAssociationSchema,
   GeminiQueryResponseSchema,
   GeminiSceneAnalysisSchema,
@@ -17,6 +18,7 @@ import {
   type AssociationDecisionRequest,
   type CalibrationUpdateRequest,
   type CameraCalibration,
+  type CameraSyncConfig,
   type CreateProjectRequest,
   type CrossCameraAssociation,
   type GeminiAnalyzeRequest,
@@ -37,6 +39,20 @@ import {
 
 export const DEFAULT_API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ?? "http://127.0.0.1:8000";
+
+export function resolveMediaUrl(url: string, baseUrl = DEFAULT_API_BASE_URL): string {
+  if (!url) return url;
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("blob:") ||
+    url.startsWith("data:")
+  ) {
+    return url;
+  }
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  return `${normalizedBase}${url.startsWith("/") ? "" : "/"}${url}`;
+}
 
 export class ApiHttpError extends Error {
   readonly status: number;
@@ -187,6 +203,22 @@ export async function updateCameraCalibration(
     }
   );
   return CameraCalibrationSchema.parse(data);
+}
+
+export async function updateCameraSync(
+  projectId: string,
+  cameraId: string,
+  payload: CameraSyncConfig,
+  baseUrl = DEFAULT_API_BASE_URL
+): Promise<CameraSyncConfig> {
+  const data = await fetchJson(
+    `${baseUrl}/api/v1/projects/${encodeURIComponent(projectId)}/cameras/${encodeURIComponent(cameraId)}/sync`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }
+  );
+  return CameraSyncConfigSchema.parse(data);
 }
 
 export async function startReconstruction(

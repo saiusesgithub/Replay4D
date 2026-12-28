@@ -2,7 +2,7 @@
 
 import { Video } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { DEFAULT_API_BASE_URL } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
 import { formatTimecode } from "@/lib/interpolation";
 import { useWorkstationStore } from "@/store/workstationStore";
 
@@ -23,11 +23,18 @@ export function VideoEvidenceMonitor() {
   const localPreview = localPreviews.find((p) => p.cameraId === activeCameraId) ?? null;
 
   const hasRealProxy = Boolean(cam && cam.video.assets.cfr_proxy.size_bytes > 0);
+  const hasRealRef = Boolean(cam && cam.video.assets.reference_frame.size_bytes > 0);
+
   const videoSrc = localPreview
     ? localPreview.objectUrl
     : hasRealProxy && cam
-      ? `${DEFAULT_API_BASE_URL}${cam.video.assets.cfr_proxy.url}`
+      ? resolveMediaUrl(cam.video.assets.cfr_proxy.url)
       : null;
+
+  const posterSrc =
+    !localPreview && hasRealRef && cam
+      ? resolveMediaUrl(cam.video.assets.reference_frame.url)
+      : undefined;
 
   const syncOffsetS = localPreview ? 0 : (cam?.sync.sync_offset_s ?? 0);
   const targetVideoTimeS = Math.max(0, currentTimeS - syncOffsetS);
@@ -42,7 +49,7 @@ export function VideoEvidenceMonitor() {
       if (!vid.paused) vid.pause();
       if (drift > 0.04) vid.currentTime = targetVideoTimeS;
     } else {
-      if (drift > 0.08) vid.currentTime = targetVideoTimeS;
+      if (drift > 0.09) vid.currentTime = targetVideoTimeS;
       if (vid.paused) {
         void vid.play().catch(() => {});
       }
@@ -63,6 +70,9 @@ export function VideoEvidenceMonitor() {
     }
     return map;
   }, [bundle.world_objects]);
+
+  // Use tight 0.35s match window on real footage so boxes vanish immediately when objects exit
+  const matchWindowS = bundle.project.is_synthetic ? 2.5 : 0.35;
 
   const activeBoxes = useMemo(() => {
     if (!cam || localPreview) return [];
@@ -90,8 +100,7 @@ export function VideoEvidenceMonitor() {
           nearest = obs;
         }
       }
-      // Show nearest track box if within reasonable window for sparse fixture / real frame rate
-      if (bestDt <= 2.5) {
+      if (bestDt <= matchWindowS) {
         const mapped = trackToWorldObject.get(trk.track_id);
         items.push({
           trackId: trk.track_id,
@@ -107,7 +116,7 @@ export function VideoEvidenceMonitor() {
       }
     }
     return items;
-  }, [bundle.camera_tracks, cam, currentTimeS, localPreview, trackToWorldObject]);
+  }, [bundle.camera_tracks, cam, currentTimeS, localPreview, matchWindowS, trackToWorldObject]);
 
   return (
     <div className="space-y-3 p-3 text-[12px]">
@@ -157,9 +166,11 @@ export function VideoEvidenceMonitor() {
           <video
             ref={videoRef}
             src={videoSrc}
+            poster={posterSrc}
             muted
             playsInline
-            className="h-full w-full object-contain"
+            preload="auto"
+            className="h-full w-full object-fill"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center">
@@ -228,8 +239,10 @@ export function VideoEvidenceMonitor() {
           <dd className="truncate text-[#ECEEF2]">{cam.label}</dd>
           <dt className="text-[#97A0AD]">Resolution</dt>
           <dd>
-            {cam.video.width_px}×{cam.video.height_px} @ {cam.video.nominal_fps}fps
+            {cam.video.width_px}×{cam.video.height_px} @ {cam.video.nominal_fps.toFixed(1)}fps
           </dd>
+          <dt className="text-[#97A0AD]">Source</dt>
+          <dd>{hasRealProxy ? "H.264 CFR proxy (HTTP 206)" : "fixture metadata only"}</dd>
           <dt className="text-[#97A0AD]">Sync offset</dt>
           <dd>
             {cam.sync.sync_offset_s >= 0 ? "+" : ""}
@@ -238,11 +251,11 @@ export function VideoEvidenceMonitor() {
           <dt className="text-[#97A0AD]">Calibration</dt>
           <dd>
             {cam.calibration.reprojection_rmse_m !== null
-              ? `RMSE ${cam.calibration.reprojection_rmse_m.toFixed(2)}m (${cam.calibration.calibration_grade})`
+              ? `RMSE ${cam.calibration.reprojection_rmse_m.toFixed(4)}m (${cam.calibration.calibration_grade})`
               : cam.calibration.status}
           </dd>
           <dt className="text-[#97A0AD]">2D tracks</dt>
-          <dd>{activeBoxes.length} near playhead (click box to select)</dd>
+          <dd>{activeBoxes.length} at playhead (click box to select)</dd>
         </dl>
       )}
     </div>

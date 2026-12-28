@@ -7,6 +7,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { HealthResponse } from "@replay4d/contracts";
+import { DEFAULT_API_BASE_URL } from "@/lib/api";
 import { type WorkspaceMode, useWorkstationStore } from "@/store/workstationStore";
 
 interface TopToolbarProps {
@@ -93,7 +94,7 @@ export function TopToolbar({ backendHealth, backendChecked }: TopToolbarProps) {
       <div className="flex shrink-0 items-center gap-2.5">
         <span
           className="hidden items-center gap-1.5 font-mono-tabular text-[11px] text-[#97A0AD] xl:flex"
-          title="Backend API connection status (localhost:8000)"
+          title={`Backend API connection status (${DEFAULT_API_BASE_URL})`}
         >
           <span
             className="h-1.5 w-1.5 rounded-full"

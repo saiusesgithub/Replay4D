@@ -1,7 +1,13 @@
 "use client";
 
 import { create } from "zustand";
-import type { SceneReconstructionBundle } from "@replay4d/contracts";
+import type {
+  CameraCalibration,
+  CameraConfig,
+  CameraSyncConfig,
+  ProjectManifest,
+  SceneReconstructionBundle,
+} from "@replay4d/contracts";
 import { loadSyntheticIntersectionFixture } from "@replay4d/contracts/fixtures";
 
 export type CameraPreset = "orbit" | "top" | "perspective" | "follow" | "camera_pov";
@@ -41,6 +47,8 @@ export const playbackClock = {
 interface WorkstationState {
   bundle: SceneReconstructionBundle;
   dataSourceMode: DataSourceMode;
+  workingProject: ProjectManifest | null;
+  workingCameras: CameraConfig[];
   isPlaying: boolean;
   playbackRate: PlaybackRate;
   loop: boolean;
@@ -61,6 +69,10 @@ interface WorkstationState {
   localPreviews: LocalVideoPreview[];
 
   setBundle: (bundle: SceneReconstructionBundle, mode: DataSourceMode) => void;
+  setWorkingProject: (project: ProjectManifest | null, cameras?: CameraConfig[]) => void;
+  upsertWorkingCamera: (camera: CameraConfig) => void;
+  updateWorkingCameraCalibration: (cameraId: string, calibration: CameraCalibration) => void;
+  updateWorkingCameraSync: (cameraId: string, sync: CameraSyncConfig) => void;
   resetToSyntheticFixture: () => void;
   setPlaying: (playing: boolean) => void;
   togglePlay: () => void;
@@ -96,6 +108,8 @@ const initialFixture = loadSyntheticIntersectionFixture();
 export const useWorkstationStore = create<WorkstationState>((set, get) => ({
   bundle: initialFixture,
   dataSourceMode: "synthetic_fixture",
+  workingProject: null,
+  workingCameras: [],
   isPlaying: false,
   playbackRate: 1,
   loop: true,
@@ -123,9 +137,12 @@ export const useWorkstationStore = create<WorkstationState>((set, get) => ({
 
   setBundle: (bundle, mode) => {
     playbackClock.currentTimeS = 0;
+    const isReal = !bundle.project.is_synthetic;
     set({
       bundle,
       dataSourceMode: mode,
+      workingProject: isReal ? bundle.project : null,
+      workingCameras: isReal ? bundle.cameras : [],
       isPlaying: false,
       currentTimeS: 0,
       activeCameraId: bundle.cameras[0]?.camera_id ?? null,
@@ -137,6 +154,54 @@ export const useWorkstationStore = create<WorkstationState>((set, get) => ({
       cameraResetNonce: get().cameraResetNonce + 1,
     });
   },
+
+  setWorkingProject: (project, cameras) =>
+    set((s) => ({
+      workingProject: project,
+      workingCameras: cameras ?? (project ? s.workingCameras : []),
+    })),
+
+  upsertWorkingCamera: (camera) =>
+    set((s) => ({
+      workingCameras: [
+        ...s.workingCameras.filter((c) => c.camera_id !== camera.camera_id),
+        camera,
+      ],
+      workingProject: s.workingProject
+        ? {
+            ...s.workingProject,
+            camera_ids: s.workingProject.camera_ids.includes(camera.camera_id)
+              ? s.workingProject.camera_ids
+              : [...s.workingProject.camera_ids, camera.camera_id],
+          }
+        : s.workingProject,
+    })),
+
+  updateWorkingCameraCalibration: (cameraId, calibration) =>
+    set((s) => ({
+      workingCameras: s.workingCameras.map((c) =>
+        c.camera_id === cameraId ? { ...c, calibration } : c
+      ),
+      bundle: {
+        ...s.bundle,
+        cameras: s.bundle.cameras.map((c) =>
+          c.camera_id === cameraId ? { ...c, calibration } : c
+        ),
+      },
+    })),
+
+  updateWorkingCameraSync: (cameraId, sync) =>
+    set((s) => ({
+      workingCameras: s.workingCameras.map((c) =>
+        c.camera_id === cameraId ? { ...c, sync } : c
+      ),
+      bundle: {
+        ...s.bundle,
+        cameras: s.bundle.cameras.map((c) =>
+          c.camera_id === cameraId ? { ...c, sync } : c
+        ),
+      },
+    })),
 
   resetToSyntheticFixture: () => {
     const fresh = loadSyntheticIntersectionFixture();

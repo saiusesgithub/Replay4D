@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   CheckCircle2,
   FolderPlus,
   Loader2,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type {
+  CameraConfig,
   EnvironmentType,
   JobProgressEvent,
   JobStage,
@@ -22,6 +24,8 @@ import {
   ApiHttpError,
   DEFAULT_API_BASE_URL,
   createProject,
+  fetchCameraCalibration,
+  fetchCameraMetadata,
   fetchJobStatus,
   fetchProjects,
   fetchReconstructionScene,
@@ -62,7 +66,7 @@ function formatApiError(err: unknown, context: string): StatusBanner {
   }
   return {
     tone: "warning",
-    message: `${context}: backend unreachable at ${DEFAULT_API_BASE_URL}. Synthetic fixture remains active.`,
+    message: `${context}: backend unreachable at ${DEFAULT_API_BASE_URL}. Synthetic fixture remains available offline.`,
   };
 }
 
@@ -82,8 +86,12 @@ function bannerStyle(tone: StatusBanner["tone"]) {
 export function ProjectIngestView() {
   const bundle = useWorkstationStore((s) => s.bundle);
   const dataSourceMode = useWorkstationStore((s) => s.dataSourceMode);
+  const workingProject = useWorkstationStore((s) => s.workingProject);
+  const workingCameras = useWorkstationStore((s) => s.workingCameras);
   const localPreviews = useWorkstationStore((s) => s.localPreviews);
   const setBundle = useWorkstationStore((s) => s.setBundle);
+  const setWorkingProject = useWorkstationStore((s) => s.setWorkingProject);
+  const upsertWorkingCamera = useWorkstationStore((s) => s.upsertWorkingCamera);
   const resetToSyntheticFixture = useWorkstationStore((s) => s.resetToSyntheticFixture);
   const addLocalPreview = useWorkstationStore((s) => s.addLocalPreview);
   const removeLocalPreview = useWorkstationStore((s) => s.removeLocalPreview);
@@ -108,13 +116,15 @@ export function ProjectIngestView() {
   const [uploading, setUploading] = useState(false);
 
   // Reconstruction job launcher
-  const [sampleFps, setSampleFps] = useState(8);
+  const [sampleFps, setSampleFps] = useState(6);
   const [detectorBackend, setDetectorBackend] = useState("yolox_onnx");
   const [runGemini, setRunGemini] = useState(false);
   const [activeJob, setActiveJob] = useState<ProcessingJob | null>(null);
   const [latestEvent, setLatestEvent] = useState<JobProgressEvent | null>(null);
   const [jobNotice, setJobNotice] = useState<StatusBanner | null>(null);
   const [startingJob, setStartingJob] = useState(false);
+
+  const targetProject = workingProject ?? (!bundle.project.is_synthetic ? bundle.project : null);
 
   const refreshProjects = useCallback(async () => {
     setLoadingProjects(true);
@@ -124,7 +134,7 @@ export function ProjectIngestView() {
       setProjects(list);
       setProjectsNotice({
         tone: "success",
-        message: `Loaded ${list.length} project(s) from ${DEFAULT_API_BASE_URL}.`,
+        message: `Connected to ${DEFAULT_API_BASE_URL} · ${list.length} project(s) available.`,
       });
     } catch (err) {
       setProjects([]);
@@ -138,37 +148,137 @@ export function ProjectIngestView() {
     void refreshProjects();
   }, [refreshProjects]);
 
-  // Subscribe to SSE job progress when a real backend job is returned
+  const hydrateWorkingProject = useCallback(
+    async (manifest: ProjectManifest) => {
+      const cams: CameraConfig[] = [];
+      for (let i = 0; i < manifest.camera_ids.length; i++) {
+        const cid = manifest.camera_ids[i];
+        try {
+          const [video, calibration] = await Promise.all([
+            fetchCameraMetadata(manifest.project_id, cid),
+            fetchCameraCalibration(manifest.project_id, cid),
+          ]);
+          cams.push({
+            camera_id: cid,
+            label: i === 0 ? "Camera A" : `Camera ${String.fromCharCode(65 + i)}`,
+            role: i === 0 ? "primary" : "secondary",
+            video,
+            calibration,
+            sync: {
+              is_master: i === 0,
+              sync_offset_s: 0,
+              sync_method: i === 0 ? "master_reference" : "manual_event_alignment",
+              anchor_camera_time_s: null,
+              anchor_master_time_s: null,
+              estimated_sync_error_s: null,
+              provenance: i === 0 ? "measured" : "estimated",
+            },
+          });
+        } catch {
+          // Camera metadata may not be hydrated yet
+        }
+      }
+      setWorkingProject(manifest, cams);
+      setProjectsNotice({
+        tone: "info",
+        message: `Active real project: '${manifest.name}' (${manifest.project_id}) · ${cams.length} camera(s) loaded.`,
+      });
+    },
+    [setWorkingProject]
+  );
+
+  // Stream real SSE job progress + poll fallback until completed/failed
   useEffect(() => {
     if (!activeJob) return;
     if (activeJob.status === "completed" || activeJob.status === "failed") return;
+
+    const finishAndLoadScene = async (pid: string) => {
+      try {
+        const scene = await fetchReconstructionScene(pid);
+        setBundle(scene, scene.project.is_synthetic ? "synthetic_fixture" : "live_backend");
+        setJobNotice({
+          tone: "success",
+          message: `Reconstruction complete · ${scene.world_objects.length} tracked object(s) loaded into 3D Replay.`,
+        });
+        setWorkspaceMode("replay");
+      } catch (err) {
+        setJobNotice(formatApiError(err, "Load reconstructed scene"));
+      }
+    };
+
     const unsubscribe = subscribeJobEvents(
       activeJob.project_id,
       activeJob.job_id,
       (ev) => {
         setLatestEvent(ev);
-        if (ev.stage === "completed" || ev.stage === "failed") {
+        if (ev.stage === "completed") {
           void fetchJobStatus(activeJob.project_id, activeJob.job_id)
-            .then(setActiveJob)
+            .then((finalJob) => {
+              setActiveJob(finalJob);
+              if (finalJob.status === "completed") {
+                void finishAndLoadScene(finalJob.project_id);
+              }
+            })
+            .catch(() => void finishAndLoadScene(activeJob.project_id));
+        } else if (ev.stage === "failed") {
+          void fetchJobStatus(activeJob.project_id, activeJob.job_id)
+            .then((finalJob) => {
+              setActiveJob(finalJob);
+              setJobNotice({
+                tone: "error",
+                message: `Job failed: ${finalJob.error_detail ?? finalJob.message}`,
+              });
+            })
             .catch(() => {});
         }
       },
       () => {
-        // SSE unavailable or closed; user can refresh status manually
+        // SSE closed or unavailable; fallback polling handles completion below
       }
     );
-    return unsubscribe;
-  }, [activeJob]);
 
-  const handleLoadProjectScene = async (projectId: string) => {
+    const poll = window.setInterval(() => {
+      void fetchJobStatus(activeJob.project_id, activeJob.job_id)
+        .then((job) => {
+          setActiveJob(job);
+          if (job.status === "completed") {
+            window.clearInterval(poll);
+            void finishAndLoadScene(job.project_id);
+          } else if (job.status === "failed") {
+            window.clearInterval(poll);
+            setJobNotice({
+              tone: "error",
+              message: `Job failed: ${job.error_detail ?? job.message}`,
+            });
+          }
+        })
+        .catch(() => {});
+    }, 2000);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(poll);
+    };
+  }, [activeJob, setBundle, setWorkspaceMode]);
+
+  const handleLoadProjectScene = async (project: ProjectManifest) => {
     setProjectsNotice(null);
-    try {
-      const loaded = await fetchReconstructionScene(projectId);
-      setBundle(loaded, loaded.project.is_synthetic ? "synthetic_fixture" : "live_backend");
+    if (project.is_synthetic) {
+      resetToSyntheticFixture();
       setWorkspaceMode("replay");
-    } catch (err) {
-      setProjectsNotice(formatApiError(err, `Load scene '${projectId}'`));
+      return;
     }
+    if (project.status === "reconstructed") {
+      try {
+        const loaded = await fetchReconstructionScene(project.project_id);
+        setBundle(loaded, "live_backend");
+        setWorkspaceMode("replay");
+      } catch (err) {
+        setProjectsNotice(formatApiError(err, `Load scene '${project.project_id}'`));
+      }
+      return;
+    }
+    await hydrateWorkingProject(project);
   };
 
   const handleCreateProject = async (e: React.FormEvent) => {
@@ -182,12 +292,13 @@ export function ProjectIngestView() {
         description: description.trim() || null,
         environment_type: envType,
       });
-      setProjects((prev) => [created, ...prev]);
+      setProjects((prev) => [created, ...prev.filter((p) => p.project_id !== created.project_id)]);
+      setWorkingProject(created, []);
       setName("");
       setDescription("");
       setCreateNotice({
         tone: "success",
-        message: `Created project '${created.name}' (${created.project_id}).`,
+        message: `Created active project '${created.name}' (${created.project_id}). Upload video below.`,
       });
     } catch (err) {
       setCreateNotice(formatApiError(err, "Create project"));
@@ -234,22 +345,33 @@ export function ProjectIngestView() {
     setUploading(true);
     setUploadNotice(null);
 
-    // Always enable explicit local browser preview for calibration/sync inspection
-    registerLocalPreview(selectedFile, uploadLabel.trim() || "Camera", uploadRole);
+    if (!targetProject) {
+      registerLocalPreview(selectedFile, uploadLabel.trim() || "Camera", uploadRole);
+      setUploadNotice({
+        tone: "warning",
+        message:
+          "No real project selected — create or select a real project first to upload to backend. Staged as local browser preview only.",
+      });
+      setUploading(false);
+      return;
+    }
 
     try {
       const res = await uploadCameraVideo(
-        bundle.project.project_id,
+        targetProject.project_id,
         selectedFile,
         uploadLabel.trim() || "Camera",
         uploadRole
       );
+      upsertWorkingCamera(res.camera);
+      if (res.job) setActiveJob(res.job);
       setUploadNotice({
         tone: "success",
-        message: `Uploaded '${selectedFile.name}' as ${res.camera.camera_id}.`,
+        message: `Uploaded '${selectedFile.name}' as ${res.camera.camera_id} (${res.camera.video.width_px}×${res.camera.video.height_px} @ ${res.camera.video.nominal_fps.toFixed(1)} FPS). Ready to calibrate.`,
       });
-      if (res.job) setActiveJob(res.job);
+      void refreshProjects();
     } catch (err) {
+      registerLocalPreview(selectedFile, uploadLabel.trim() || "Camera", uploadRole);
       const base = formatApiError(err, "Upload video");
       setUploadNotice({
         tone: base.tone,
@@ -261,18 +383,26 @@ export function ProjectIngestView() {
   };
 
   const handleStartReconstruction = async () => {
+    if (!targetProject) {
+      setJobNotice({
+        tone: "warning",
+        message: "Select or create a real project with a calibrated camera before running reconstruction.",
+      });
+      return;
+    }
     setStartingJob(true);
     setJobNotice(null);
+    setLatestEvent(null);
     try {
-      const job = await startReconstruction(bundle.project.project_id, {
+      const job = await startReconstruction(targetProject.project_id, {
         sample_fps: sampleFps,
         detector_backend: detectorBackend,
         run_gemini_analysis: runGemini,
       });
       setActiveJob(job);
       setJobNotice({
-        tone: "success",
-        message: `Started job ${job.job_id} (${job.stage}).`,
+        tone: "info",
+        message: `Started reconstruction job ${job.job_id} — streaming live SSE progress...`,
       });
     } catch (err) {
       setJobNotice(formatApiError(err, "Start reconstruction"));
@@ -283,6 +413,7 @@ export function ProjectIngestView() {
 
   const currentStage = latestEvent?.stage ?? activeJob?.stage ?? null;
   const currentStageIdx = currentStage ? JOB_STAGES.findIndex((s) => s.id === currentStage) : -1;
+  const realProjects = projects.filter((p) => !p.is_synthetic);
 
   return (
     <div className="workstation-scroll h-full w-full overflow-y-auto bg-[#111214] p-4">
@@ -330,29 +461,37 @@ export function ProjectIngestView() {
             </div>
           )}
 
-          {projects.length > 0 && (
+          {realProjects.length > 0 ? (
             <div className="divide-y divide-[#2B2F37] border border-[#2B2F37]">
-              {projects.map((p) => (
-                <div
-                  key={p.project_id}
-                  className="flex items-center justify-between gap-2 bg-[#14161A] px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-[12px] font-medium text-[#ECEEF2]">{p.name}</div>
-                    <div className="font-mono-tabular text-[10px] text-[#97A0AD]">
-                      {p.project_id} · {p.status} · {p.is_synthetic ? "synthetic" : "real"}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleLoadProjectScene(p.project_id)}
-                    className="shrink-0 cursor-pointer border border-[#38BDF8]/70 bg-[#0EA5E9]/15 px-2.5 py-1 text-[11px] text-[#E0F2FE] hover:bg-[#0EA5E9]/25"
+              {realProjects.map((p) => {
+                const isSelected = targetProject?.project_id === p.project_id;
+                return (
+                  <div
+                    key={p.project_id}
+                    className="flex items-center justify-between gap-2 px-3 py-2"
+                    style={{ backgroundColor: isSelected ? "rgba(56, 189, 248, 0.08)" : "#14161A" }}
                   >
-                    Load scene
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <div className="truncate text-[12px] font-medium text-[#ECEEF2]">{p.name}</div>
+                      <div className="font-mono-tabular text-[10px] text-[#97A0AD]">
+                        {p.project_id} · {p.status} · {p.camera_ids.length} cam · real video
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleLoadProjectScene(p)}
+                      className="shrink-0 cursor-pointer border border-[#38BDF8]/70 bg-[#0EA5E9]/15 px-2.5 py-1 text-[11px] text-[#E0F2FE] hover:bg-[#0EA5E9]/25"
+                    >
+                      {p.status === "reconstructed" ? "Load scene" : "Select"}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
+          ) : (
+            <p className="text-[11px] text-[#64748B]">
+              No persisted real projects yet. Create one on the right or run `scripts/prepare_demo.py`.
+            </p>
           )}
         </section>
 
@@ -370,7 +509,7 @@ export function ProjectIngestView() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., Jubilee Hills Junction — Morning Peak"
+                placeholder="e.g., Highway Traffic Demo"
                 className="w-full border border-[#2B2F37] bg-[#111214] px-2.5 py-1.5 text-[12px] text-[#ECEEF2] placeholder:text-[#64748B]"
               />
             </div>
@@ -383,7 +522,7 @@ export function ProjectIngestView() {
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Two fixed pole cameras observing crosswalk interactions"
+                placeholder="Fixed elevated camera observing multi-lane traffic"
                 className="w-full border border-[#2B2F37] bg-[#111214] px-2.5 py-1.5 text-[12px] text-[#ECEEF2] placeholder:text-[#64748B]"
               />
             </div>
@@ -422,10 +561,18 @@ export function ProjectIngestView() {
 
         {/* Video Upload */}
         <section className="border border-[#2B2F37] bg-[#17191D] p-4">
-          <h2 className="mb-1 text-[14px] font-semibold text-[#ECEEF2]">Upload camera video</h2>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h2 className="text-[14px] font-semibold text-[#ECEEF2]">Upload camera video</h2>
+            {targetProject && (
+              <span className="font-mono-tabular text-[10px] text-[#38BDF8]">
+                {targetProject.project_id}
+              </span>
+            )}
+          </div>
           <p className="mb-3 text-[11px] text-[#97A0AD]">
-            Posts multipart video to backend and stages a local browser preview so calibration point
-            picking and video sync can be tested even before backend persistence is live.
+            {targetProject
+              ? `Uploads to real project '${targetProject.name}', runs FFprobe, and generates an H.264 CFR scrubbable proxy.`
+              : "Create or select a real project first to persist uploads on the backend."}
           </p>
           <form onSubmit={(e) => void handleUploadVideo(e)} className="space-y-3">
             <div className="grid grid-cols-[1fr_140px] gap-2">
@@ -470,14 +617,26 @@ export function ProjectIngestView() {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={!selectedFile || uploading}
-              className="flex cursor-pointer items-center gap-1.5 border border-[#38BDF8] bg-[#0EA5E9]/20 px-3 py-1.5 text-[12px] font-medium text-[#E0F2FE] disabled:opacity-40"
-            >
-              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-              Upload & preview video
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                disabled={!selectedFile || uploading}
+                className="flex cursor-pointer items-center gap-1.5 border border-[#38BDF8] bg-[#0EA5E9]/20 px-3 py-1.5 text-[12px] font-medium text-[#E0F2FE] disabled:opacity-40"
+              >
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                Upload video
+              </button>
+              {workingCameras.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceMode("calibrate")}
+                  className="flex cursor-pointer items-center gap-1 border border-[#2B2F37] bg-[#1F2228] px-3 py-1.5 text-[12px] text-[#DCE2EC] hover:border-[#38BDF8]"
+                >
+                  Proceed to Calibrate
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </form>
 
           {uploadNotice && (
@@ -522,7 +681,10 @@ export function ProjectIngestView() {
             Reconstruction pipeline & progress
           </h2>
           <p className="mb-3 text-[11px] text-[#97A0AD]">
-            Target project: <span className="font-mono-tabular text-[#DCE2EC]">{bundle.project.project_id}</span>
+            Target project:{" "}
+            <span className="font-mono-tabular text-[#DCE2EC]">
+              {targetProject ? targetProject.project_id : "none selected (select or create real project)"}
+            </span>
           </p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -536,7 +698,7 @@ export function ProjectIngestView() {
                 min={1}
                 max={30}
                 value={sampleFps}
-                onChange={(e) => setSampleFps(Math.max(1, Math.min(30, Number(e.target.value) || 8)))}
+                onChange={(e) => setSampleFps(Math.max(1, Math.min(30, Number(e.target.value) || 6)))}
                 className="font-mono-tabular w-full border border-[#2B2F37] bg-[#111214] px-2.5 py-1.5 text-[12px] text-[#ECEEF2]"
               />
             </div>
@@ -565,15 +727,27 @@ export function ProjectIngestView() {
             Run Gemini semantic analysis after reconstruction
           </label>
 
-          <button
-            type="button"
-            onClick={() => void handleStartReconstruction()}
-            disabled={startingJob}
-            className="mt-3 flex cursor-pointer items-center gap-1.5 border border-[#38BDF8] bg-[#0EA5E9]/20 px-3 py-1.5 text-[12px] font-medium text-[#E0F2FE] disabled:opacity-50"
-          >
-            {startingJob ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-            Start reconstruction
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleStartReconstruction()}
+              disabled={startingJob || !targetProject}
+              className="flex cursor-pointer items-center gap-1.5 border border-[#38BDF8] bg-[#0EA5E9]/20 px-3 py-1.5 text-[12px] font-medium text-[#E0F2FE] disabled:opacity-40"
+            >
+              {startingJob ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+              Start reconstruction
+            </button>
+            {activeJob?.status === "completed" && (
+              <button
+                type="button"
+                onClick={() => setWorkspaceMode("replay")}
+                className="flex cursor-pointer items-center gap-1 border border-[#3BB273] bg-[#3BB273]/15 px-3 py-1.5 text-[12px] text-[#86EFAC]"
+              >
+                Open 3D Replay
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
           {jobNotice && (
             <div className="mt-3 border px-2.5 py-1.5 text-[11px]" style={bannerStyle(jobNotice.tone)}>
@@ -584,7 +758,9 @@ export function ProjectIngestView() {
           {/* Pipeline stage tracker */}
           <div className="mt-4 border-t border-[#2B2F37] pt-3">
             <div className="mb-2 flex items-center justify-between text-[11px]">
-              <span className="font-medium text-[#97A0AD]">Pipeline stages</span>
+              <span className="font-medium text-[#97A0AD]">
+                Pipeline stages{latestEvent?.message ? ` · ${latestEvent.message}` : ""}
+              </span>
               <span className="font-mono-tabular text-[#64748B]">
                 {activeJob ? `${(latestEvent?.progress_pct ?? activeJob.progress_pct).toFixed(0)}%` : "idle"}
               </span>

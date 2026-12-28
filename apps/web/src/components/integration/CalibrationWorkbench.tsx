@@ -1,9 +1,15 @@
 "use client";
 
-import { Crosshair, Send, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowRight, Crosshair, Send, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { CalibrationCorrespondenceInput } from "@replay4d/contracts";
-import { ApiHttpError, DEFAULT_API_BASE_URL, updateCameraCalibration } from "@/lib/api";
+import {
+  ApiHttpError,
+  DEFAULT_API_BASE_URL,
+  resolveMediaUrl,
+  updateCameraCalibration,
+  updateCameraSync,
+} from "@/lib/api";
 import { useWorkstationStore } from "@/store/workstationStore";
 
 interface EditablePoint {
@@ -15,21 +21,41 @@ interface EditablePoint {
   v_norm: number;
   world_x: number | null;
   world_z: number | null;
+  residual_m: number | null;
 }
 
 export function CalibrationWorkbench() {
   const bundle = useWorkstationStore((s) => s.bundle);
+  const workingProject = useWorkstationStore((s) => s.workingProject);
+  const workingCameras = useWorkstationStore((s) => s.workingCameras);
   const localPreviews = useWorkstationStore((s) => s.localPreviews);
+  const updateWorkingCameraCalibration = useWorkstationStore(
+    (s) => s.updateWorkingCameraCalibration
+  );
+  const updateWorkingCameraSync = useWorkstationStore((s) => s.updateWorkingCameraSync);
+  const setWorkspaceMode = useWorkstationStore((s) => s.setWorkspaceMode);
+
+  const activeProject = workingProject ?? bundle.project;
+  const bounds = activeProject.scene_bounds;
+  const spanX = Math.max(10, bounds.max_x_m - bounds.min_x_m);
+  const spanZ = Math.max(10, bounds.max_z_m - bounds.min_z_m);
+
+  const sourceCameras = workingCameras.length > 0 ? workingCameras : bundle.cameras;
 
   const cameraOptions = useMemo(() => {
-    const backendCams = bundle.cameras.map((cam) => ({
+    const backendCams = sourceCameras.map((cam) => ({
       id: cam.camera_id,
       label: cam.label,
       widthPx: cam.video.width_px,
       heightPx: cam.video.height_px,
       isLocal: false,
       objectUrl: null as string | null,
+      referenceFrameUrl:
+        cam.video.assets.reference_frame.size_bytes > 0
+          ? resolveMediaUrl(cam.video.assets.reference_frame.url)
+          : null,
       existing: cam.calibration,
+      sync: cam.sync,
     }));
     const localCams = localPreviews.map((p) => ({
       id: p.cameraId,
@@ -38,41 +64,33 @@ export function CalibrationWorkbench() {
       heightPx: p.heightPx,
       isLocal: true,
       objectUrl: p.objectUrl,
+      referenceFrameUrl: null as string | null,
       existing: null,
+      sync: null,
     }));
     return [...backendCams, ...localCams];
-  }, [bundle.cameras, localPreviews]);
+  }, [sourceCameras, localPreviews]);
 
   const [selectedCamId, setSelectedCamId] = useState<string>(cameraOptions[0]?.id ?? "");
   const activeCam =
     cameraOptions.find((c) => c.id === selectedCamId) ?? cameraOptions[0] ?? null;
 
-  const [points, setPoints] = useState<EditablePoint[]>(() =>
-    (activeCam?.existing?.correspondences ?? []).map((c) => ({
-      point_id: c.point_id,
-      label: c.label,
-      u_px: c.image_point.u_px,
-      v_px: c.image_point.v_px,
-      u_norm: c.image_point.u_norm,
-      v_norm: c.image_point.v_norm,
-      world_x: c.world_point.x,
-      world_z: c.world_point.z,
-    }))
-  );
-  const [activePointId, setActivePointId] = useState<string | null>(
-    points[0]?.point_id ?? null
-  );
+  const [points, setPoints] = useState<EditablePoint[]>([]);
+  const [activePointId, setActivePointId] = useState<string | null>(null);
+  const [syncOffsetInput, setSyncOffsetInput] = useState<string>("0");
   const [submitNotice, setSubmitNotice] = useState<{
     tone: "warning" | "error" | "success";
     message: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSelectCamera = (camId: string) => {
-    setSelectedCamId(camId);
-    setSubmitNotice(null);
-    const cam = cameraOptions.find((c) => c.id === camId);
-    const seeded = (cam?.existing?.correspondences ?? []).map((c) => ({
+  // Sync displayed correspondence points when active camera changes
+  useEffect(() => {
+    if (!activeCam) return;
+    if (selectedCamId !== activeCam.id) {
+      setSelectedCamId(activeCam.id);
+    }
+    const seeded: EditablePoint[] = (activeCam.existing?.correspondences ?? []).map((c) => ({
       point_id: c.point_id,
       label: c.label,
       u_px: c.image_point.u_px,
@@ -81,10 +99,12 @@ export function CalibrationWorkbench() {
       v_norm: c.image_point.v_norm,
       world_x: c.world_point.x,
       world_z: c.world_point.z,
+      residual_m: c.residual_m,
     }));
     setPoints(seeded);
     setActivePointId(seeded[0]?.point_id ?? null);
-  };
+    setSyncOffsetInput(String(activeCam.sync?.sync_offset_s ?? 0));
+  }, [activeCam?.id, activeCam?.existing?.reprojection_rmse_m, activeCam?.existing?.correspondences.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFrameClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!activeCam) return;
@@ -101,6 +121,7 @@ export function CalibrationWorkbench() {
       v_norm: Math.round(vNorm * 10000) / 10000,
       world_x: null,
       world_z: null,
+      residual_m: null,
     };
     setPoints((prev) => [...prev, newPt]);
     setActivePointId(newPt.point_id);
@@ -110,8 +131,8 @@ export function CalibrationWorkbench() {
     const rect = e.currentTarget.getBoundingClientRect();
     const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-    const wx = Math.round((-30 + rx * 60) * 10) / 10;
-    const wz = Math.round((-30 + ry * 60) * 10) / 10;
+    const wx = Math.round((bounds.min_x_m + rx * spanX) * 10) / 10;
+    const wz = Math.round((bounds.min_z_m + ry * spanZ) * 10) / 10;
 
     const targetId =
       activePointId ??
@@ -127,7 +148,7 @@ export function CalibrationWorkbench() {
   const completePairs = points.filter((p) => p.world_x !== null && p.world_z !== null);
 
   const handleSubmitCalibration = async () => {
-    if (!activeCam || completePairs.length < 4) return;
+    if (!activeCam || activeCam.isLocal || completePairs.length < 4) return;
     setSubmitting(true);
     setSubmitNotice(null);
 
@@ -141,40 +162,92 @@ export function CalibrationWorkbench() {
         v_norm: p.v_norm,
       },
       world_point: { x: p.world_x!, z: p.world_z! },
-      world_point_provenance: "measured",
+      world_point_provenance: "estimated",
     }));
 
     try {
-      const result = await updateCameraCalibration(bundle.project.project_id, activeCam.id, {
+      const result = await updateCameraCalibration(activeProject.project_id, activeCam.id, {
         correspondences,
       });
+      updateWorkingCameraCalibration(activeCam.id, result);
+      setPoints(
+        result.correspondences.map((c) => ({
+          point_id: c.point_id,
+          label: c.label,
+          u_px: c.image_point.u_px,
+          v_px: c.image_point.v_px,
+          u_norm: c.image_point.u_norm,
+          v_norm: c.image_point.v_norm,
+          world_x: c.world_point.x,
+          world_z: c.world_point.z,
+          residual_m: c.residual_m,
+        }))
+      );
       setSubmitNotice({
         tone: "success",
         message: `Solved homography (${result.calibration_grade}) · RMSE ${
-          result.reprojection_rmse_m?.toFixed(2) ?? "n/a"
-        } m.`,
+          result.reprojection_rmse_m?.toFixed(4) ?? "n/a"
+        } m (${result.reprojection_rmse_px?.toFixed(2) ?? "n/a"} px).`,
       });
     } catch (err) {
       if (err instanceof ApiHttpError && err.isNotImplemented) {
         setSubmitNotice({
           tone: "warning",
-          message: `Backend returned HTTP 501 (not implemented yet): ${err.message}. ${completePairs.length} correspondence pairs are ready locally.`,
+          message: `Backend returned HTTP 501: ${err.message}.`,
         });
       } else if (err instanceof ApiHttpError) {
         setSubmitNotice({
           tone: "error",
-          message: `Calibration PUT failed (HTTP ${err.status}): ${err.message}`,
+          message: `Calibration rejected (HTTP ${err.status}): ${err.message}`,
         });
       } else {
         setSubmitNotice({
           tone: "warning",
-          message: `Backend unreachable at ${DEFAULT_API_BASE_URL}. Local correspondence pairs preserved in browser memory.`,
+          message: `Backend unreachable at ${DEFAULT_API_BASE_URL}. Local correspondence pairs preserved.`,
         });
       }
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleSaveSync = async () => {
+    if (!activeCam || !activeCam.sync || activeCam.isLocal) return;
+    const offset = Number.parseFloat(syncOffsetInput);
+    if (!Number.isFinite(offset)) return;
+    try {
+      const saved = await updateCameraSync(activeProject.project_id, activeCam.id, {
+        ...activeCam.sync,
+        sync_offset_s: offset,
+        sync_method: activeCam.sync.is_master ? "master_reference" : "manual_event_alignment",
+        provenance: "estimated",
+      });
+      updateWorkingCameraSync(activeCam.id, saved);
+      setSubmitNotice({
+        tone: "success",
+        message: `Updated camera sync offset to ${saved.sync_offset_s.toFixed(3)}s.`,
+      });
+    } catch (err) {
+      setSubmitNotice({
+        tone: "error",
+        message:
+          err instanceof Error
+            ? `Sync update failed: ${err.message}`
+            : "Sync update failed.",
+      });
+    }
+  };
+
+  const gridLinesX: number[] = [];
+  const stepX = spanX <= 40 ? 5 : 10;
+  for (let x = Math.ceil(bounds.min_x_m / stepX) * stepX; x <= bounds.max_x_m; x += stepX) {
+    gridLinesX.push(x);
+  }
+  const gridLinesZ: number[] = [];
+  const stepZ = spanZ <= 40 ? 5 : 10;
+  for (let z = Math.ceil(bounds.min_z_m / stepZ) * stepZ; z <= bounds.max_z_m; z += stepZ) {
+    gridLinesZ.push(z);
+  }
 
   return (
     <div className="workstation-scroll flex h-full w-full flex-col overflow-y-auto bg-[#111214] p-4">
@@ -184,15 +257,18 @@ export function CalibrationWorkbench() {
             Manual planar homography calibration
           </h2>
           <p className="text-[11px] text-[#97A0AD]">
-            1) Click a point on the camera frame to create a marker. 2) Click the matching ground
-            coordinate on the top-down metric grid (4+ non-collinear pairs required).
+            {activeProject.name} ·{" "}
+            {activeProject.is_synthetic ? "synthetic fixture (read-only on backend)" : "real project"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Calibration camera"
             value={activeCam?.id ?? ""}
-            onChange={(e) => handleSelectCamera(e.target.value)}
+            onChange={(e) => {
+              setSelectedCamId(e.target.value);
+              setSubmitNotice(null);
+            }}
             className="border border-[#2B2F37] bg-[#17191D] px-2.5 py-1 text-[12px] text-[#ECEEF2]"
           >
             {cameraOptions.map((c) => (
@@ -213,13 +289,23 @@ export function CalibrationWorkbench() {
           </button>
           <button
             type="button"
-            disabled={completePairs.length < 4 || submitting}
+            disabled={completePairs.length < 4 || submitting || Boolean(activeCam?.isLocal)}
             onClick={() => void handleSubmitCalibration()}
             className="flex cursor-pointer items-center gap-1.5 border border-[#38BDF8] bg-[#0EA5E9]/20 px-3 py-1 text-[12px] font-medium text-[#E0F2FE] disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             Solve calibration ({completePairs.length}/4+)
           </button>
+          {!activeProject.is_synthetic && activeCam?.existing?.status === "calibrated" && (
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode("ingest")}
+              className="flex cursor-pointer items-center gap-1 border border-[#3BB273]/70 bg-[#3BB273]/15 px-2.5 py-1 text-[11px] text-[#86EFAC]"
+            >
+              Reconstruct
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -253,7 +339,7 @@ export function CalibrationWorkbench() {
 
       {/* Dual interactive canvas panes */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Camera frame canvas */}
+        {/* Camera reference frame canvas */}
         <div className="border border-[#2B2F37] bg-[#17191D]">
           <div className="flex items-center justify-between border-b border-[#2B2F37] px-3 py-1.5 text-[11px]">
             <span className="font-medium text-[#DCE2EC]">
@@ -269,12 +355,19 @@ export function CalibrationWorkbench() {
             onKeyDown={() => {}}
             className="relative aspect-video w-full cursor-crosshair overflow-hidden bg-[#0F1216]"
           >
-            {activeCam?.objectUrl ? (
+            {activeCam?.referenceFrameUrl ? (
+              <img
+                src={activeCam.referenceFrameUrl}
+                alt={`Reference frame for ${activeCam.label}`}
+                draggable={false}
+                className="pointer-events-none h-full w-full select-none object-fill"
+              />
+            ) : activeCam?.objectUrl ? (
               <video
                 src={activeCam.objectUrl}
                 muted
                 playsInline
-                className="pointer-events-none h-full w-full object-contain"
+                className="pointer-events-none h-full w-full object-fill"
               />
             ) : (
               <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center bg-[#12161C] text-center">
@@ -288,7 +381,7 @@ export function CalibrationWorkbench() {
                 />
                 <Crosshair className="mb-1 h-5 w-5 text-[#64748B]" />
                 <span className="text-[11px] text-[#97A0AD]">
-                  Synthetic fixture reference frame (upload local video in Ingest & Jobs for real pixels)
+                  Synthetic fixture reference frame (load or upload real footage for actual pixels)
                 </span>
               </div>
             )}
@@ -318,39 +411,43 @@ export function CalibrationWorkbench() {
           </div>
         </div>
 
-        {/* Ground plane metric grid */}
+        {/* Dynamic ground plane metric grid */}
         <div className="border border-[#2B2F37] bg-[#17191D]">
           <div className="flex items-center justify-between border-b border-[#2B2F37] px-3 py-1.5 text-[11px]">
             <span className="font-medium text-[#DCE2EC]">
-              Top-down ground plane (-30m to +30m, Y = 0)
+              Ground plane X [{bounds.min_x_m}..{bounds.max_x_m}m], Z [{bounds.min_z_m}..{bounds.max_z_m}m]
             </span>
-            <span className="font-mono-tabular text-[#97A0AD]">
-              click to assign {activePointId ? "active point" : "point"}
-            </span>
+            <span className="font-mono-tabular text-[#97A0AD]">click to assign active point</span>
           </div>
           <svg
-            viewBox="-30 -30 60 60"
+            viewBox={`${bounds.min_x_m} ${bounds.min_z_m} ${spanX} ${spanZ}`}
+            preserveAspectRatio="none"
             onClick={handleGridClick}
             className="aspect-video w-full cursor-crosshair bg-[#111317]"
             aria-label="Top-down ground plane grid"
           >
-            {/* Minor 5m grid */}
-            {Array.from({ length: 13 }, (_, i) => -30 + i * 5).map((v) => (
-              <g key={v}>
-                <line x1={v} y1={-30} x2={v} y2={30} stroke={v === 0 ? "#475569" : "#222730"} strokeWidth={v === 0 ? 0.25 : 0.15} />
-                <line x1={-30} y1={v} x2={30} y2={v} stroke={v === 0 ? "#475569" : "#222730"} strokeWidth={v === 0 ? 0.25 : 0.15} />
-              </g>
+            {gridLinesX.map((x) => (
+              <line
+                key={`gx-${x}`}
+                x1={x}
+                y1={bounds.min_z_m}
+                x2={x}
+                y2={bounds.max_z_m}
+                stroke={x === 0 ? "#475569" : "#222730"}
+                strokeWidth={x === 0 ? 0.35 : 0.18}
+              />
             ))}
-            {/* Schematic roads */}
-            <rect x={-6} y={-30} width={12} height={60} fill="#242933" opacity={0.85} />
-            <rect x={-30} y={-6} width={60} height={12} fill="#242933" opacity={0.85} />
-            <line x1={0} y1={-30} x2={0} y2={30} stroke="#C89B3C" strokeWidth={0.22} strokeDasharray="1.2 1.2" />
-            <line x1={-30} y1={0} x2={30} y2={0} stroke="#C89B3C" strokeWidth={0.22} strokeDasharray="1.2 1.2" />
-            {/* Crosswalk hints */}
-            <rect x={-6} y={-8} width={12} height={2} fill="none" stroke="#94A3B8" strokeWidth={0.2} />
-            <rect x={-6} y={6} width={12} height={2} fill="none" stroke="#94A3B8" strokeWidth={0.2} />
-            <rect x={-8} y={-6} width={2} height={12} fill="none" stroke="#94A3B8" strokeWidth={0.2} />
-            <rect x={6} y={-6} width={2} height={12} fill="none" stroke="#94A3B8" strokeWidth={0.2} />
+            {gridLinesZ.map((z) => (
+              <line
+                key={`gz-${z}`}
+                x1={bounds.min_x_m}
+                y1={z}
+                x2={bounds.max_x_m}
+                y2={z}
+                stroke={z === 0 ? "#475569" : "#222730"}
+                strokeWidth={z === 0 ? 0.35 : 0.18}
+              />
+            ))}
 
             {/* Assigned ground points */}
             {points.map((pt, i) => {
@@ -361,16 +458,16 @@ export function CalibrationWorkbench() {
                   <circle
                     cx={pt.world_x}
                     cy={pt.world_z}
-                    r={selected ? 1.5 : 1.2}
+                    r={selected ? 1.8 : 1.4}
                     fill={selected ? "#0EA5E9" : "#17191D"}
                     stroke={selected ? "#38BDF8" : "#E59B2C"}
-                    strokeWidth={0.35}
+                    strokeWidth={0.4}
                   />
                   <text
                     x={pt.world_x}
-                    y={pt.world_z + 0.65}
+                    y={pt.world_z + 0.7}
                     textAnchor="middle"
-                    fontSize={1.7}
+                    fontSize={2.0}
                     fill="#ECEEF2"
                     fontFamily="monospace"
                   >
@@ -383,6 +480,31 @@ export function CalibrationWorkbench() {
         </div>
       </div>
 
+      {/* Camera Sync offset bar */}
+      {activeCam?.sync && !activeCam.isLocal && !activeProject.is_synthetic && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 border border-[#2B2F37] bg-[#17191D] px-3 py-2 text-[11px]">
+          <span className="font-medium text-[#DCE2EC]">
+            Camera sync ({activeCam.sync.is_master ? "master reference" : "secondary offset"}):
+          </span>
+          <input
+            type="number"
+            step={0.05}
+            value={syncOffsetInput}
+            onChange={(e) => setSyncOffsetInput(e.target.value)}
+            aria-label="Camera sync offset seconds"
+            className="font-mono-tabular w-24 border border-[#2B2F37] bg-[#111214] px-2 py-1 text-[11px] text-[#ECEEF2]"
+          />
+          <span className="text-[#97A0AD]">s</span>
+          <button
+            type="button"
+            onClick={() => void handleSaveSync()}
+            className="cursor-pointer border border-[#38BDF8]/70 bg-[#0EA5E9]/15 px-2.5 py-1 text-[11px] text-[#E0F2FE]"
+          >
+            Save sync offset
+          </button>
+        </div>
+      )}
+
       {/* Correspondence table */}
       <div className="mt-4 border border-[#2B2F37] bg-[#17191D]">
         <div className="flex items-center justify-between border-b border-[#2B2F37] px-3 py-2 text-[11px]">
@@ -390,10 +512,10 @@ export function CalibrationWorkbench() {
             Correspondences ({points.length})
           </span>
           <span className="font-mono-tabular text-[#97A0AD]">
-            Existing RMSE:{" "}
+            RMSE:{" "}
             {activeCam?.existing?.reprojection_rmse_m !== null &&
             activeCam?.existing?.reprojection_rmse_m !== undefined
-              ? `${activeCam.existing.reprojection_rmse_m.toFixed(2)} m (${activeCam.existing.calibration_grade})`
+              ? `${activeCam.existing.reprojection_rmse_m.toFixed(4)} m (${activeCam.existing.calibration_grade})`
               : "uncalibrated"}
           </span>
         </div>
@@ -405,6 +527,7 @@ export function CalibrationWorkbench() {
                 <th className="px-3 py-1.5 font-medium">Label</th>
                 <th className="px-3 py-1.5 font-medium">Image (u, v px)</th>
                 <th className="px-3 py-1.5 font-medium">Ground (x, z m)</th>
+                <th className="px-3 py-1.5 font-medium">Residual (m)</th>
                 <th className="px-3 py-1.5 font-medium">Action</th>
               </tr>
             </thead>
@@ -430,6 +553,9 @@ export function CalibrationWorkbench() {
                         ? `(${pt.world_x.toFixed(1)}, ${pt.world_z.toFixed(1)})`
                         : "click ground grid"}
                     </td>
+                    <td className="px-3 py-1.5 text-[#97A0AD]">
+                      {pt.residual_m !== null ? `${pt.residual_m.toFixed(4)}` : "—"}
+                    </td>
                     <td className="px-3 py-1.5">
                       <button
                         type="button"
@@ -448,7 +574,7 @@ export function CalibrationWorkbench() {
               })}
               {points.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center font-sans text-[#64748B]">
+                  <td colSpan={6} className="px-3 py-4 text-center font-sans text-[#64748B]">
                     No calibration points yet. Click inside the Camera frame pane above to begin.
                   </td>
                 </tr>
