@@ -189,9 +189,19 @@ def solve_camera_calibration(
     if H is None or not np.all(np.isfinite(H)):
         raise CalibrationValidationError("OpenCV failed to compute a valid planar homography matrix.")
 
-    # Normalize so H[2, 2] == 1.0 when non-zero
+    # Normalize scale while ensuring calibration inliers lie on the positive-w side
+    # of the vanishing line (otherwise a negated H makes every valid road point have w < 0).
     if abs(float(H[2, 2])) > 1e-9:
         H = H / float(H[2, 2])
+    else:
+        norm_h = float(np.linalg.norm(H))
+        if norm_h > 1e-9:
+            H = H / norm_h
+
+    active_mask_tmp = inliers if np.any(inliers) else np.ones(len(correspondences), dtype=bool)
+    _, w_inliers = _project_points(H, src_px[active_mask_tmp])
+    if float(np.median(w_inliers)) < 0.0:
+        H = -H
 
     det_h = abs(float(np.linalg.det(H)))
     cond_h = float(np.linalg.cond(H))

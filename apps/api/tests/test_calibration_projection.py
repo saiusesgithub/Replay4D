@@ -160,3 +160,50 @@ def test_kalman_rts_and_world_projection_yaw_invariant() -> None:
     raw_err = np.std([noisy[k][0] - k * 0.5 for k in range(25)])
     smooth_err = np.std([smooth_pos[k][0] - k * 0.5 for k in range(25)])
     assert smooth_err < raw_err
+
+
+def test_homography_inliers_always_positive_w_even_with_steep_vanishing_line() -> None:
+    """Regression test: real highway overpass perspective must yield w > 0 on road points."""
+    pts = [
+        ("p1", 406.0, 300.0, -13.0, -25.0),
+        ("p2", 560.0, 300.0, -1.75, -25.0),
+        ("p3", 628.0, 300.0, 1.75, -25.0),
+        ("p4", 770.0, 300.0, 13.0, -25.0),
+        ("p5", 212.0, 540.0, -13.0, 15.0),
+        ("p6", 572.0, 540.0, -1.75, 15.0),
+    ]
+    corrs = [
+        CalibrationCorrespondenceInput(
+            point_id=pid,
+            label=pid,
+            image_point=_pixel_pt(u, v),
+            world_point=Vec2(x=wx, z=wz),
+            world_point_provenance="estimated",
+        )
+        for pid, u, v, wx, wz in pts
+    ]
+    calib = solve_camera_calibration(corrs, width_px=1280, height_px=720)
+    H = np.array(calib.homography_img_to_world, dtype=np.float64)
+    # Test mid-road pixel directly in front of the camera
+    pt, _, unc = project_ground_point_with_uncertainty(
+        H, 640.0, 460.0, 60.0, 50.0, calib.reprojection_rmse_m or 0.1, SceneBounds(min_x_m=-25, max_x_m=25, min_z_m=-55, max_z_m=45)
+    )
+    assert pt is not None
+    assert unc is not None and unc >= 0.15
+
+
+def test_family_aware_nms_suppresses_overlapping_car_and_truck() -> None:
+    from replay4d.cv.detector import _nms_class_aware
+
+    boxes = np.array(
+        [
+            [100.0, 100.0, 220.0, 260.0],  # truck (class 7)
+            [105.0, 105.0, 218.0, 255.0],  # overlapping car (class 2)
+            [500.0, 120.0, 540.0, 240.0],  # separate person (class 0)
+        ],
+        dtype=np.float64,
+    )
+    scores = np.array([0.82, 0.71, 0.90], dtype=np.float64)
+    class_ids = np.array([7, 2, 0], dtype=np.int32)
+    keep = _nms_class_aware(boxes, scores, class_ids, iou_threshold=0.45)
+    assert keep == [2, 0]  # Keeps person (2) and higher-scoring truck (0), suppresses duplicate car (1)

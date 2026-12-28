@@ -88,6 +88,16 @@ def _build_yolox_grids(
     )
 
 
+def _nms_family_id(cls_id: int) -> int:
+    # Group overlapping four-wheel vehicle classes and two-wheel classes so a single
+    # truck/van/SUV never emits duplicate car + truck boxes into ByteTrack.
+    if cls_id in (2, 5, 7):  # car, bus, truck
+        return 100
+    if cls_id in (1, 3):  # bicycle, motorcycle
+        return 101
+    return cls_id
+
+
 def _nms_class_aware(
     boxes: np.ndarray,
     scores: np.ndarray,
@@ -95,8 +105,9 @@ def _nms_class_aware(
     iou_threshold: float = 0.45,
 ) -> list[int]:
     keep: list[int] = []
-    for cls_id in np.unique(class_ids):
-        cls_mask = np.where(class_ids == cls_id)[0]
+    family_ids = np.array([_nms_family_id(int(cid)) for cid in class_ids], dtype=np.int32)
+    for fam_id in np.unique(family_ids):
+        cls_mask = np.where(family_ids == fam_id)[0]
         cls_boxes = boxes[cls_mask]
         cls_scores = scores[cls_mask]
         order = cls_scores.argsort()[::-1]

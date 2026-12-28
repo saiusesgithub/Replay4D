@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -53,7 +54,16 @@ def atomic_write_text(path: Path, text: str) -> None:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp_name, path)
+        # Retry transient PermissionError on Windows/OneDrive when SSE readers
+        # briefly hold open the target JSON file during concurrent job updates.
+        for attempt in range(8):
+            try:
+                os.replace(tmp_name, path)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
     except Exception:
         try:
             os.unlink(tmp_name)

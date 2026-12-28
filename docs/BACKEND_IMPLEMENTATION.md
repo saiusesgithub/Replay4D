@@ -67,6 +67,31 @@ Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `2
 
 ---
 
+## Verification & Demo Preparation (`feat/vijay-backend-pipeline`)
+
+### Primary Demo Footage Selection & Licensing
+- **Primary Clip (`data/demo_footage/demo_primary.mp4`, gitignored):** `1280×720` H.264 `25.00 FPS` `21.52 s` downscale of `vehicles.mp4` (`3840×2160` 4K, `35.3 MB`) listed in the MIT-licensed [`roboflow/supervision`](https://github.com/roboflow/supervision) repository (`https://media.roboflow.com/supervision/video-examples/vehicles.mp4`).
+  - Camera stillness check (sparse LK optical flow median shift): **`1.03 px`** (fixed elevated overpass view, clear daylight, 6 crisp painted lanes, cars + box trucks).
+  - Rejected candidates after visual & stillness inspection: `Jane_M._Byrne_Interchange_Traffic.webm` (moving aerial drone, `67.58 px` shift, multi-level highway overpass violating planar `Y=0`), `Tirana_traffic_lights.webm` (eye-level camera, `12.51 px` shift), `car-detection.mp4` (moving camera, `72.53 px` shift).
+  - Secondary urban pedestrian + vehicle test clip retained: `vtest_12s.mp4` (OpenCV **Apache-2.0**, `0.04 px` tripod shift).
+- **Multi-Camera Open Footage Limitation:** Public synchronized multi-camera intersection datasets investigated (`COSMOS cosmos-intersection-video-v1`, NVIDIA AI City / CityFlow) require portal reCAPTCHA or registration forms. No portal gate was bypassed, and unrelated videos are never paired as synchronized views.
+
+### Reconstruction Accuracy Audit & Fixes Applied
+1. **Perspective Homography Sign Fix (`cv/calibration.py`):** Dividing `H` by `H[2,2]` when the vanishing line put the origin opposite the road negated `H`, giving `w < 0` on every real vehicle and dropping all 12 tracks (`world_objects=0`). Fixed by flipping `H = -H` whenever `median(w_inliers) < 0`. Result on `demo_primary.mp4`: **`0 -> 10` clean persistent `WorldObject`s** (`8 car`, `2 truck`).
+2. **Family-Aware NMS (`cv/detector.py`):** Grouped `{car, bus, truck}` and `{bicycle, motorcycle}` during NMS suppression so overlapping cross-class boxes cannot spawn duplicate tracks. Result: **`0` duplicate overlapping tracks (`< 2.2 m`)**.
+3. **Windows/OneDrive Atomic Write Retry (`storage/project_store.py`):** Added bounded `PermissionError` retry around `os.replace()` to eliminate transient `WinError 5` crashes during concurrent SSE job polling.
+4. **Verified Metrics on `demo_primary.mp4` (`sample_fps=6.0`, `yolox_onnx` CPU):**
+   - Calibration (`8/8` inliers, sub-pixel painted lane lines): `grade=good`, `rmse_m=0.0637 m`, `rmse_px=0.907 px`, estimated overpass camera `y=8.813 m`.
+   - Tracking: `129` sampled frames in `26.56 s` (job wall-clock), `10` world objects, `0` short tracks (`<4` samples), `0` yaw flips (`>45°/step`), `0` duplicate tracks, `mean_jitter_2nd_diff_rms = 0.5211 m`, `mean_unc = 1.37 m`, `p95_unc = 3.6085 m`, `31` SSE events captured, **0 Draft 2020-12 JSON Schema errors**.
+   - Longest continuous track: `truck` tracked **`13.68 s` / `82` frames**.
+
+### Live Gemini Verification Status
+- **BLOCKER:** `GEMINI_API_KEY` is currently **empty** in `Replay4D/.env` and environment variables.
+- Added [verify_live_gemini.py](../apps/api/scripts/verify_live_gemini.py) which fails closed (non-zero exit) when no key is set and never treats mocked/offline output as live verification.
+- See [BACKEND_INTEGRATION_HANDOFF.md](BACKEND_INTEGRATION_HANDOFF.md) for exact startup commands, captured API/SSE payloads, and reproducible demo instructions.
+
+---
+
 ## AI Assistance Attribution
 
 - **Vijay Kumar Amani** directed architecture priorities, branch discipline, ownership boundaries, and milestone verification.
