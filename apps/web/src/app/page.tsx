@@ -1,7 +1,5 @@
-import { loadSyntheticIntersectionFixture } from "@replay4d/contracts/fixtures";
-import { FoundationShell } from "@/components/FoundationShell";
+import { ReplayWorkstation } from "@/components/ReplayWorkstation";
 
 export default function HomePage() {
-  const fixture = loadSyntheticIntersectionFixture();
-  return <FoundationShell initialFixture={fixture} />;
+  return <ReplayWorkstation />;
 }
