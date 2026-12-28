@@ -1,12 +1,15 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { useMemo } from "react";
 import { formatTimecode } from "@/lib/interpolation";
+import { deriveSceneRenderPlan } from "@/lib/sceneLayout";
 import {
   type CameraPreset,
   type OverlayVisibility,
   useWorkstationStore,
 } from "@/store/workstationStore";
+import { CalibratedHighwayEnvironment } from "./CalibratedHighwayEnvironment";
 import { CameraFrustums } from "./CameraFrustums";
 import { DynamicObjectsLayer } from "./DynamicObjectsLayer";
 import { IntersectionEnvironment } from "./IntersectionEnvironment";
@@ -42,19 +45,26 @@ export function Viewport3D() {
   const setHoveredObject = useWorkstationStore((s) => s.setHoveredObject);
   const toggleOverlay = useWorkstationStore((s) => s.toggleOverlay);
 
+  const renderPlan = useMemo(() => deriveSceneRenderPlan(bundle), [bundle]);
+  const isHighway = renderPlan.kind === "calibrated_highway";
+
   return (
     <div className="relative h-full w-full select-none overflow-hidden bg-[#14171D]">
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [-11, 21, 27], fov: 42, near: 0.2, far: 300 }}
+        camera={{ position: [-11, 21, 27], fov: 42, near: 0.2, far: 400 }}
         onPointerMissed={() => selectObject(null)}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
-        <SceneLighting />
+        <SceneLighting isWideCorridor={isHighway} />
         <PlaybackTicker />
-        <CameraRigController />
-        <IntersectionEnvironment staticScene={bundle.static_scene} showGrid={overlays.grid} />
+        <CameraRigController renderPlan={renderPlan} />
+        {renderPlan.kind === "calibrated_highway" ? (
+          <CalibratedHighwayEnvironment plan={renderPlan} showGrid={overlays.grid} />
+        ) : (
+          <IntersectionEnvironment staticScene={bundle.static_scene} showGrid={overlays.grid} />
+        )}
         <DynamicObjectsLayer
           objects={bundle.world_objects}
           policy={bundle.timeline.interpolation_policy}
@@ -92,6 +102,12 @@ export function Viewport3D() {
           <span>{bundle.project.coordinate_system}</span>
           {" · "}
           <span>{bundle.world_objects.length} tracks</span>
+          {isHighway && (
+            <>
+              {" · "}
+              <span style={{ color: "#E59B2C" }}>{renderPlan.label}</span>
+            </>
+          )}
         </div>
 
         <div

@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import type { ComponentRef } from "react";
 import { Vector3 } from "three";
 import { evaluateWorldObjectAtTime } from "@/lib/interpolation";
+import type { SceneRenderPlan } from "@/lib/sceneLayout";
 import { playbackClock, useWorkstationStore } from "@/store/workstationStore";
 
 export function PlaybackTicker() {
@@ -44,11 +45,15 @@ export function PlaybackTicker() {
   return null;
 }
 
-export function SceneLighting() {
+export function SceneLighting({ isWideCorridor = false }: { isWideCorridor?: boolean }) {
+  const shadowSpan = isWideCorridor ? 75 : 36;
+  const fogNear = isWideCorridor ? 110 : 56;
+  const fogFar = isWideCorridor ? 260 : 130;
+
   return (
     <>
       <color attach="background" args={["#14171D"]} />
-      <fog attach="fog" args={["#14171D", 56, 130]} />
+      <fog attach="fog" args={["#14171D", fogNear, fogFar]} />
 
       <hemisphereLight args={["#CAD8EB", "#323842", 1.15]} />
 
@@ -59,12 +64,12 @@ export function SceneLighting() {
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-left={-36}
-        shadow-camera-right={36}
-        shadow-camera-top={36}
-        shadow-camera-bottom={-36}
+        shadow-camera-left={-shadowSpan}
+        shadow-camera-right={shadowSpan}
+        shadow-camera-top={shadowSpan}
+        shadow-camera-bottom={-shadowSpan}
         shadow-camera-near={4}
-        shadow-camera-far={110}
+        shadow-camera-far={isWideCorridor ? 160 : 110}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
@@ -74,8 +79,8 @@ export function SceneLighting() {
 
       <ContactShadows
         position={[0, 0.012, 0]}
-        opacity={0.32}
-        scale={68}
+        opacity={0.28}
+        scale={isWideCorridor ? 130 : 68}
         blur={2.2}
         far={18}
         resolution={512}
@@ -86,7 +91,7 @@ export function SceneLighting() {
   );
 }
 
-export function CameraRigController() {
+export function CameraRigController({ renderPlan }: { renderPlan: SceneRenderPlan }) {
   const { camera } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const targetPos = useRef(new Vector3(-11, 21, 27));
@@ -96,16 +101,31 @@ export function CameraRigController() {
   const cameraPreset = useWorkstationStore((s) => s.cameraPreset);
   const cameraResetNonce = useWorkstationStore((s) => s.cameraResetNonce);
   const activePovCameraId = useWorkstationStore((s) => s.activePovCameraId);
+  const projectId = useWorkstationStore((s) => s.bundle.project.project_id);
 
   useEffect(() => {
     const state = useWorkstationStore.getState();
+    const bounds = state.bundle.project.scene_bounds;
+    const cx = renderPlan.kind === "calibrated_highway" ? renderPlan.center.x : 0;
+    const cz = renderPlan.kind === "calibrated_highway" ? renderPlan.center.z : 0;
+    const maxSpan = Math.max(
+      bounds.max_x_m - bounds.min_x_m,
+      renderPlan.kind === "calibrated_highway" ? renderPlan.lengthM : bounds.max_z_m - bounds.min_z_m
+    );
+
     if (cameraPreset === "top") {
-      targetPos.current.set(0, 52, 0.01);
-      targetLook.current.set(0, 0, 0);
+      targetPos.current.set(cx, Math.max(52, maxSpan * 0.92), cz + 0.01);
+      targetLook.current.set(cx, 0, cz);
       isTransitioning.current = true;
     } else if (cameraPreset === "perspective") {
-      targetPos.current.set(-11, 21, 27);
-      targetLook.current.set(0, 0, 0);
+      if (renderPlan.kind === "calibrated_highway") {
+        // Elevated overpass-aligned framing matching real highway sightline
+        targetPos.current.set(cx - 10, 18, renderPlan.maxZ + 2);
+        targetLook.current.set(cx, 0, cz - 4);
+      } else {
+        targetPos.current.set(-11, 21, 27);
+        targetLook.current.set(0, 0, 0);
+      }
       isTransitioning.current = true;
     } else if (cameraPreset === "camera_pov") {
       const cam =
@@ -114,13 +134,13 @@ export function CameraRigController() {
       const pose = cam?.calibration.estimated_pose;
       if (pose && pose.provenance !== "unavailable") {
         targetPos.current.set(pose.position_m.x, pose.position_m.y, pose.position_m.z);
-        targetLook.current.set(0, 0.5, 0);
+        targetLook.current.set(cx, 0.5, cz - (renderPlan.kind === "calibrated_highway" ? 8 : 0));
         isTransitioning.current = true;
       }
     } else if (cameraPreset === "orbit") {
       isTransitioning.current = false;
     }
-  }, [cameraPreset, cameraResetNonce, activePovCameraId]);
+  }, [cameraPreset, cameraResetNonce, activePovCameraId, projectId, renderPlan]);
 
   useFrame((_, rawDelta) => {
     const controls = controlsRef.current;
@@ -177,7 +197,7 @@ export function CameraRigController() {
       dampingFactor={0.08}
       maxPolarAngle={Math.PI / 2 - 0.04}
       minDistance={5}
-      maxDistance={95}
+      maxDistance={190}
       onStart={() => {
         isTransitioning.current = false;
       }}
