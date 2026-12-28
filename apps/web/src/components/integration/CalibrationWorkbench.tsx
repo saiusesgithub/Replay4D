@@ -421,7 +421,7 @@ export function CalibrationWorkbench() {
           </div>
           <svg
             viewBox={`${bounds.min_x_m} ${bounds.min_z_m} ${spanX} ${spanZ}`}
-            preserveAspectRatio="none"
+            preserveAspectRatio="xMidYMid meet"
             onClick={handleGridClick}
             className="aspect-video w-full cursor-crosshair bg-[#111317]"
             aria-label="Top-down ground plane grid"

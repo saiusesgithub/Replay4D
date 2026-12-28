@@ -129,9 +129,9 @@ export function WorkstationShell({
   const [backendChecked, setBackendChecked] = useState(false);
 
   // Resizable panel dimensions (desktop-first defaults giving 3D viewport majority width)
-  const [leftWidth, setLeftWidth] = useState(236);
-  const [rightWidth, setRightWidth] = useState(320);
-  const [timelineHeight, setTimelineHeight] = useState(232);
+  const [leftWidth, setLeftWidth] = useState(212);
+  const [rightWidth, setRightWidth] = useState(296);
+  const [timelineHeight, setTimelineHeight] = useState(224);
   const dragStateRef = useRef<{
     kind: "left" | "right" | "timeline";
     startPos: number;

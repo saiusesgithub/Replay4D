@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { WorldObject } from "@replay4d/contracts";
 import { evaluateWorldObjectAtTime } from "@/lib/interpolation";
+import { deriveSceneRenderPlan } from "@/lib/sceneLayout";
 import { useWorkstationStore } from "@/store/workstationStore";
 
 function ObjectIcon({ className }: { className: WorldObject["class_name"] }) {
@@ -48,6 +49,7 @@ export function LeftOutlinerPanel() {
   const vehicles = bundle.world_objects.filter((o) => o.class_name !== "person");
   const pedestrians = bundle.world_objects.filter((o) => o.class_name === "person");
   const hiddenSet = new Set(hiddenObjectIds);
+  const renderPlan = deriveSceneRenderPlan(bundle);
 
   const renderObjectRow = (obj: WorldObject) => {
     const selected = obj.object_id === selectedObjectId;
@@ -213,7 +215,11 @@ export function LeftOutlinerPanel() {
         <div className="space-y-0.5 px-2.5 text-[11px] text-[#97A0AD]">
           <div className="flex items-center gap-1.5 py-0.5">
             <MapPin className="h-3 w-3 shrink-0" />
-            <span>{bundle.static_scene.road_arms.length} road arms · Y = 0.0m</span>
+            <span>
+              {renderPlan.kind === "calibrated_highway"
+                ? `${renderPlan.label}`
+                : `${bundle.static_scene.road_arms.length} road arms · Y = 0.0m`}
+            </span>
           </div>
           {bundle.static_scene.props.slice(0, 8).map((prop) => (
             <div key={prop.prop_id} className="flex items-center justify-between gap-2 py-0.5">
