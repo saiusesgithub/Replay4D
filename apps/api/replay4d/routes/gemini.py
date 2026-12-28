@@ -11,6 +11,8 @@ from replay4d.models import (
     GeminiSceneAnalysis,
 )
 
+from replay4d.storage import get_project_store
+
 router = APIRouter(prefix="/api/v1/projects/{project_id}/gemini", tags=["gemini-analysis-and-qa"])
 
 
@@ -23,6 +25,9 @@ def get_gemini_analysis(project_id: str) -> GeminiSceneAnalysis:
     fixture = load_synthetic_intersection_fixture()
     if project_id == fixture.project.project_id:
         return fixture.gemini_analysis
+    bundle = get_project_store().get_bundle(project_id)
+    if bundle is not None:
+        return bundle.gemini_analysis
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=ApiErrorResponse(

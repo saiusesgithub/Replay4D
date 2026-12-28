@@ -1,0 +1,49 @@
+# Replay4D Backend Implementation Report
+
+This document records verified Milestone A, B, and C backend implementation details, real-video benchmark measurements, model/footage licensing, API notes for frontend integration, and transparent AI assistance attribution.
+
+---
+
+## Milestone A — Real Single-Camera Video Reconstruction Pipeline
+
+### Architecture Summary (`apps/api/replay4d/`)
+- **Storage (`storage/project_store.py`)**: Atomic local filesystem persistence under gitignored `data/projects/<project_id>/` (`manifest.json`, `cameras/<camera_id>/config.json`, `source.*`, `cfr_proxy.mp4`, `reference_frame.jpg`, `jobs/<job_id>.json`, `scene_bundle.json`, `gemini_cache/`). Strict ID validation and filename sanitization prevent path traversal.
+- **Media (`media/ffprobe.py`, `media/proxy.py`, `media/range_streaming.py`)**: Real `ffprobe` metadata extraction (resolution, codec, nominal/average FPS, VFR detection, duration, frame count, optional `creation_time`), FFmpeg H.264 CFR faststart proxy transcoding (`-g 15`, `yuv420p`, max width `1280px`), reference frame JPEG extraction, deterministic `sample_fps` frame sampling, and HTTP `Range` (`206 Partial Content`, `HEAD`, `416`) streaming.
+- **Detector (`cv/detector.py`, `cv/weights.py`)**: Pluggable `DetectorBackend` protocol with CPU-only `YoloxOnnxDetector` using official Megvii **YOLOX-s ONNX** (`yolox_s.onnx`, **Apache-2.0**, `35,858,002` bytes, SHA-256 `c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063`). Weights are downloaded on demand into gitignored `apps/api/weights/`.
+- **Tracker (`cv/tracker.py`)**: Lightweight MIT-clean pure NumPy + SciPy `ByteTrackTracker` with 2D constant-velocity Kalman prediction, two-stage high/low-confidence IoU Hungarian matching (including Stage 2 recovery for lost tracks), class-family gating, confidence-weighted majority class stabilization (`inferred`), and median central-crop dominant color estimation (`inferred`).
+- **Calibration & Projection (`cv/calibration.py`, `cv/projection.py`)**: Manual `>= 4` non-collinear correspondence validation (image/world polygon area + collinearity checks), OpenCV planar homography (`DLT` for 4 points, `RANSAC` + refinement for 5+ points), per-point residuals and aggregate RMSE (`m`/`px`), approximate `solvePnP` camera pose (`estimated` or `None`), bottom-center ground projection with horizon rejection, first-order Jacobian spatial uncertainty propagation (floor `0.15 m`), physical speed outlier gate, constant-velocity Kalman + RTS backward smoothing, anti-jitter heading (`yaw_rad = atan2(vx, vz)`), and nominal class `ObjectDimensions3D` (`provenance = "inferred"` matching canonical contract).
+- **Scene Builder & Jobs (`scene/builder.py`, `jobs/manager.py`)**: Parametric static scene geometry scaled to `scene_bounds`, occlusion-respecting timeline spans (`max_interpolation_gap_s` enforced with zero extrapolation), confidence report with real warnings and non-forensic disclaimer, and background thread job runner with persisted `ProcessingJob` state and SSE progress streaming (`/jobs/{job_id}/events`).
+
+### Verified Real-Video Checkpoints (CPU-only, Windows 11, Python 3.12.10)
+
+| Clip | Source & License | Resolution / FPS / Duration | Timing (Total / Reconstruct) | Sampled Frames | Confirmed Tracks / World Objects | Classes | Calibration RMSE (note) | Mean / P95 Uncertainty | JSON Schema Errors | Endpoint Pattern |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `vtest_12s.mp4` | 12 s H.264 trim from [opencv/opencv `samples/data/vtest.avi`](https://raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.avi) (`LICENSE`: **Apache-2.0**) | `768×576`, `10.0 FPS`, `12.0 s` (`proxy_fps=10.0`) | `9.42 s` / `8.79 s` | `60` (`5.0 FPS`) | `15` / `15` | `person: 11`, `car: 3`, `truck: 1` | `0.0 m` (exact 4-pt DLT; estimated planar landmarks) | `0.4041 m` / `0.5248 m` (`moderate`) | `0` | `GET /api/v1/projects/{project_id}/scene` |
+| `car-detection.mp4` | [intel-iot-devkit/sample-videos `car-detection.mp4`](https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/car-detection.mp4) (`LICENSE`: **CC-BY 4.0**) | `768×432`, `12.5 FPS`, `30.16 s` (`proxy_fps=12.0`) | `22.11 s` / `20.78 s` | `152` (`5.0 FPS`) | `5` / `5` | `car: 5` | `0.0 m` (exact 4-pt DLT; estimated planar landmarks) | `0.4898 m` / `0.7704 m` (`moderate`) | `0` | `GET /api/v1/projects/{project_id}/scene` |
+
+Sample tracked object from `vtest_12s.mp4`: `obj_001` (`Pedestrian #1`, `[0.0s..1.6s]`, `9` samples, `max_speed_mps = 2.753 m/s`).
+Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `200 OK` on `reference_frame` JPEG.
+
+### Calibration Requirements & New Media Endpoint
+- `PUT /api/v1/projects/{project_id}/cameras/{camera_id}/calibration` requires `>= 4` non-collinear correspondences spanning normalized image area `>= 0.005` and world ground area `>= 4.0 m²`. Degenerate/collinear sets return HTTP `422` (`INVALID_CALIBRATION`).
+- New media streaming route (compatible with canonical `MediaAssetRef.url` paths):
+  - `GET /api/v1/projects/{project_id}/cameras/{camera_id}/media/{asset_type}` (`source` | `cfr_proxy` | `reference_frame`) with `HEAD` and HTTP `Range` (`206`) support.
+
+### Known Limitations
+- Planar homography assumes a flat ground surface (`Y = 0`); slopes and oblique tall-vehicle bboxes introduce height-dependent ground contact bias.
+- Exact 4-point DLT always yields `0.0 m` residual on the 4 anchor points; use `>= 5` landmarks for non-zero RANSAC validation RMSE.
+- Smoke-test world coordinates above are estimated quadrilateral dimensions for automated end-to-end validation, not physically surveyed ground truth.
+- `ObjectDimensions3D` keeps canonical contract `provenance = "inferred"` (nominal class prior) to preserve cross-stack schema parity with `packages/contracts/`.
+- CPU-only YOLOX-s runs at ~6–7 FPS at `640×640` on this laptop; use `sample_fps = 5–8` for fast hackathon turnaround.
+- Demo videos (`data/`) and ONNX weights (`apps/api/weights/`) are gitignored and never committed.
+
+### Contract Notes for Frontend (No Breaking Changes Made)
+- No modifications were made to `packages/contracts/`, `apps/web/`, `tests/`, or root config files.
+- Canonical `SceneReconstructionBundle` validated with **0 errors** against Draft 2020-12 JSON Schema for both real-video projects.
+
+---
+
+## AI Assistance Attribution
+
+- **Vijay Kumar Amani** directed architecture priorities, branch discipline, ownership boundaries, and milestone verification.
+- AI coding assistance (Antigravity) assisted in drafting backend modules, unit/integration tests, and running real-video verification commands on the local Windows workstation. All Git commits preserve human-only authorship (`Vijaykumar5623 <vijay799525@gmail.com>`) without AI `Co-authored-by:` trailers.

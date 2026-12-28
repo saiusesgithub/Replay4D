@@ -69,16 +69,27 @@ def test_openapi_declares_all_required_phase1a_interfaces() -> None:
     assert not missing, f"Missing stable API paths in OpenAPI: {missing}"
 
 
-def test_stub_write_endpoints_validate_inputs_and_return_501() -> None:
-    # Invalid request rejected with 422 before hitting 501 stub
+def test_project_create_and_stub_gemini_validation(tmp_path, monkeypatch) -> None:
+    from replay4d.storage import ProjectStore, get_project_store
+
+    temp_store = ProjectStore(tmp_path / "data")
+    monkeypatch.setattr("replay4d.routes.projects.get_project_store", lambda: temp_store)
+    monkeypatch.setattr(get_project_store, "cache_clear", lambda: None)
+
+    # Invalid request rejected with 422
     bad_project = client.post("/api/v1/projects", json={"name": ""})
     assert bad_project.status_code == 422
 
+    # Real project creation now persists and returns 201
     valid_project = client.post(
         "/api/v1/projects",
         json={"name": "Test Intersection", "environment_type": "urban_intersection"},
     )
-    assert valid_project.status_code == 501
+    assert valid_project.status_code == 201
+    created = valid_project.json()
+    assert created["is_synthetic"] is False
+    assert created["status"] == "created"
+    assert client.get(f"/api/v1/projects/{created['project_id']}").status_code == 200
 
     valid_query = client.post(
         f"/api/v1/projects/{FIXTURE_PROJECT_ID}/gemini/query",

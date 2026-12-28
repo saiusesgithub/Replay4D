@@ -1,19 +1,24 @@
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import StreamingResponse
 
 from replay4d.contracts_loader import load_synthetic_intersection_fixture
+from replay4d.jobs import get_job_manager
 from replay4d.models import (
     ApiErrorResponse,
     AssociationDecisionRequest,
     CrossCameraAssociation,
-    JobProgressEvent,
     ProcessingJob,
     ReconstructRequest,
     SceneReconstructionBundle,
     StaticSceneGeometry,
     TrajectoriesResponse,
 )
+from replay4d.storage import get_project_store
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["reconstruction-and-jobs"])
 
@@ -22,51 +27,123 @@ router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["reconstruction
     "/reconstruct",
     response_model=ProcessingJob,
     status_code=status.HTTP_202_ACCEPTED,
-    responses={501: {"model": ApiErrorResponse}},
+    responses={
+        400: {"model": ApiErrorResponse},
+        404: {"model": ApiErrorResponse},
+        422: {"model": ApiErrorResponse},
+    },
 )
 def start_reconstruction(project_id: str, payload: ReconstructRequest) -> ProcessingJob:
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=ApiErrorResponse(
-            code="NOT_IMPLEMENTED_PHASE_1A",
-            message="CV reconstruction job execution is implemented by Vijay in Phase 2.",
-            detail=(
-                f"Validated reconstruct request for '{project_id}' "
-                f"(sample_fps={payload.sample_fps}, detector={payload.detector_backend})."
-            ),
-        ).model_dump(),
-    )
+    fixture = load_synthetic_intersection_fixture()
+    if project_id == fixture.project.project_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ApiErrorResponse(
+                code="SYNTHETIC_PROJECT_READONLY",
+                message="Cannot re-run CV reconstruction on the read-only synthetic test fixture.",
+                detail=None,
+            ).model_dump(),
+        )
+
+    store = get_project_store()
+    manifest = store.get_project(project_id)
+    if manifest is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ApiErrorResponse(
+                code="PROJECT_NOT_FOUND",
+                message=f"Project '{project_id}' was not found.",
+                detail=None,
+            ).model_dump(),
+        )
+
+    calibrated = [c for c in store.list_cameras(project_id) if c.calibration.status == "calibrated"]
+    if not calibrated:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=ApiErrorResponse(
+                code="CALIBRATION_REQUIRED",
+                message="At least one calibrated camera is required before running reconstruction.",
+                detail="Submit >= 4 ground-plane correspondences via PUT .../cameras/{camera_id}/calibration.",
+            ).model_dump(),
+        )
+
+    return get_job_manager().start_reconstruction(project_id=project_id, request=payload)
 
 
 @router.get(
     "/jobs/{job_id}",
     response_model=ProcessingJob,
-    responses={501: {"model": ApiErrorResponse}},
+    responses={404: {"model": ApiErrorResponse}},
 )
 def get_job_status(project_id: str, job_id: str) -> ProcessingJob:
+    job = get_project_store().get_job(project_id, job_id)
+    if job is not None:
+        return job
     raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        status_code=status.HTTP_404_NOT_FOUND,
         detail=ApiErrorResponse(
-            code="NOT_IMPLEMENTED_PHASE_1A",
-            message="Job queue state tracking is implemented by Vijay in Phase 2.",
-            detail=f"Requested job '{job_id}' for project '{project_id}'.",
+            code="JOB_NOT_FOUND",
+            message=f"Job '{job_id}' for project '{project_id}' was not found.",
+            detail=None,
         ).model_dump(),
     )
 
 
 @router.get(
     "/jobs/{job_id}/events",
-    response_model=JobProgressEvent,
-    responses={501: {"model": ApiErrorResponse}},
+    responses={404: {"model": ApiErrorResponse}},
 )
-def stream_job_events(project_id: str, job_id: str) -> JobProgressEvent:
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=ApiErrorResponse(
-            code="NOT_IMPLEMENTED_PHASE_1A",
-            message="SSE progress streaming is implemented by Vijay in Phase 2.",
-            detail=f"Requested SSE stream for job '{job_id}' in project '{project_id}'.",
-        ).model_dump(),
+def stream_job_events(project_id: str, job_id: str) -> StreamingResponse:
+    store = get_project_store()
+    job = store.get_job(project_id, job_id)
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ApiErrorResponse(
+                code="JOB_NOT_FOUND",
+                message=f"Job '{job_id}' for project '{project_id}' was not found.",
+                detail=None,
+            ).model_dump(),
+        )
+
+    manager = get_job_manager()
+
+    def _event_stream() -> Iterator[str]:
+        idx = 0
+        snapshot = manager.get_events_snapshot(job_id)
+        if not snapshot:
+            # Emit current persisted status snapshot for completed/restarted jobs
+            payload = {
+                "job_id": job.job_id,
+                "stage": job.stage,
+                "progress_pct": job.progress_pct,
+                "message": job.message,
+                "timestamp_iso": job.updated_at_iso.isoformat(),
+            }
+            yield f"data: {json.dumps(payload)}\n\n"
+            return
+
+        while True:
+            events = manager.wait_for_events(job_id, idx, timeout_s=10.0)
+            for evt in events:
+                idx += 1
+                yield f"data: {evt.model_dump_json()}\n\n"
+                if evt.stage in {"completed", "failed"}:
+                    return
+            latest = store.get_job(project_id, job_id)
+            if latest is None or latest.status in {"completed", "failed"}:
+                if not events:
+                    return
+
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
@@ -79,6 +156,9 @@ def get_reconstruction_scene(project_id: str) -> SceneReconstructionBundle:
     fixture = load_synthetic_intersection_fixture()
     if project_id == fixture.project.project_id:
         return fixture
+    bundle = get_project_store().get_bundle(project_id)
+    if bundle is not None:
+        return bundle
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=ApiErrorResponse(
@@ -98,6 +178,9 @@ def get_scene_geometry(project_id: str) -> StaticSceneGeometry:
     fixture = load_synthetic_intersection_fixture()
     if project_id == fixture.project.project_id:
         return fixture.static_scene
+    bundle = get_project_store().get_bundle(project_id)
+    if bundle is not None:
+        return bundle.static_scene
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=ApiErrorResponse(
@@ -122,6 +205,14 @@ def get_trajectories(project_id: str) -> TrajectoriesResponse:
             world_objects=fixture.world_objects,
             camera_tracks=fixture.camera_tracks,
         )
+    bundle = get_project_store().get_bundle(project_id)
+    if bundle is not None:
+        return TrajectoriesResponse(
+            project_id=bundle.project.project_id,
+            is_synthetic=bundle.project.is_synthetic,
+            world_objects=bundle.world_objects,
+            camera_tracks=bundle.camera_tracks,
+        )
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=ApiErrorResponse(
@@ -145,8 +236,8 @@ def decide_cross_camera_association(
     raise HTTPException(
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
         detail=ApiErrorResponse(
-            code="NOT_IMPLEMENTED_PHASE_1A",
-            message="Cross-camera association confirmation is implemented by Vijay in Phase 3.",
+            code="NOT_IMPLEMENTED_MILESTONE_C",
+            message="Cross-camera association confirmation is scheduled for Milestone C.",
             detail=(
                 f"Validated decision '{payload.decision_status}' for "
                 f"association '{association_id}' in project '{project_id}'."

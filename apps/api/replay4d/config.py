@@ -12,7 +12,7 @@ def _default_repo_root() -> Path:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(_default_repo_root() / ".env", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     api_port: int = 8000
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     data_dir: Path = _default_repo_root() / "data"
+    weights_dir: Path = _default_repo_root() / "apps" / "api" / "weights"
+    yolox_weights_path: Path | None = None
     replay4d_contracts_dir: Path | None = None
     detector_backend_default: str = "yolox_onnx"
     gemini_api_key: str | None = None
