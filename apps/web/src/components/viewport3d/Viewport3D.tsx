@@ -1,0 +1,183 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import { formatTimecode } from "@/lib/interpolation";
+import {
+  type CameraPreset,
+  type OverlayVisibility,
+  useWorkstationStore,
+} from "@/store/workstationStore";
+import { CameraFrustums } from "./CameraFrustums";
+import { DynamicObjectsLayer } from "./DynamicObjectsLayer";
+import { IntersectionEnvironment } from "./IntersectionEnvironment";
+import { CameraRigController, PlaybackTicker, SceneLighting } from "./SceneRig";
+
+const PRESETS: Array<{ id: CameraPreset; label: string }> = [
+  { id: "orbit", label: "Orbit" },
+  { id: "top", label: "Top" },
+  { id: "perspective", label: "Persp" },
+  { id: "follow", label: "Follow" },
+];
+
+const OVERLAY_BUTTONS: Array<{ key: keyof OverlayVisibility; label: string }> = [
+  { key: "trails", label: "Trails" },
+  { key: "uncertainty", label: "Uncertainty" },
+  { key: "labels", label: "Labels" },
+  { key: "frustums", label: "Frustums" },
+  { key: "grid", label: "Grid" },
+];
+
+export function Viewport3D() {
+  const bundle = useWorkstationStore((s) => s.bundle);
+  const currentTimeS = useWorkstationStore((s) => s.currentTimeS);
+  const cameraPreset = useWorkstationStore((s) => s.cameraPreset);
+  const activePovCameraId = useWorkstationStore((s) => s.activePovCameraId);
+  const activeCameraId = useWorkstationStore((s) => s.activeCameraId);
+  const selectedObjectId = useWorkstationStore((s) => s.selectedObjectId);
+  const hiddenObjectIds = useWorkstationStore((s) => s.hiddenObjectIds);
+  const overlays = useWorkstationStore((s) => s.overlays);
+  const setCameraPreset = useWorkstationStore((s) => s.setCameraPreset);
+  const setActiveCameraId = useWorkstationStore((s) => s.setActiveCameraId);
+  const selectObject = useWorkstationStore((s) => s.selectObject);
+  const setHoveredObject = useWorkstationStore((s) => s.setHoveredObject);
+  const toggleOverlay = useWorkstationStore((s) => s.toggleOverlay);
+
+  return (
+    <div className="relative h-full w-full select-none overflow-hidden bg-[#14171D]">
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ position: [-26, 22, 26], fov: 42, near: 0.2, far: 300 }}
+        onPointerMissed={() => selectObject(null)}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+      >
+        <SceneLighting />
+        <PlaybackTicker />
+        <CameraRigController />
+        <IntersectionEnvironment staticScene={bundle.static_scene} showGrid={overlays.grid} />
+        <DynamicObjectsLayer
+          objects={bundle.world_objects}
+          policy={bundle.timeline.interpolation_policy}
+          hiddenIds={hiddenObjectIds}
+          selectedId={selectedObjectId}
+          showTrails={overlays.trails}
+          showUncertainty={overlays.uncertainty}
+          showLabels={overlays.labels}
+          onSelect={selectObject}
+          onHover={setHoveredObject}
+        />
+        <CameraFrustums
+          cameras={bundle.cameras}
+          activeCameraId={activeCameraId}
+          visible={overlays.frustums}
+          onSelectCamera={(camId) => {
+            setActiveCameraId(camId);
+            setCameraPreset("camera_pov", camId);
+          }}
+        />
+      </Canvas>
+
+      {/* Top HUD row (flex-wrap avoids overlap at narrow viewport widths) */}
+      <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div
+          className="border px-2 py-1 font-mono-tabular text-[11px]"
+          style={{
+            backgroundColor: "rgba(17, 18, 20, 0.84)",
+            borderColor: "var(--border-hairline)",
+            color: "var(--text-muted)",
+          }}
+        >
+          <span style={{ color: "var(--text-primary)" }}>{formatTimecode(currentTimeS)}</span>
+          {" · "}
+          <span>{bundle.project.coordinate_system}</span>
+          {" · "}
+          <span>{bundle.world_objects.length} tracks</span>
+        </div>
+
+        <div
+          className="pointer-events-auto flex items-center border"
+          style={{
+            backgroundColor: "rgba(17, 18, 20, 0.86)",
+            borderColor: "var(--border-hairline)",
+          }}
+        >
+          {OVERLAY_BUTTONS.map((btn) => {
+            const active = overlays[btn.key];
+            return (
+              <button
+                key={btn.key}
+                type="button"
+                onClick={() => toggleOverlay(btn.key)}
+                aria-pressed={active}
+                className="cursor-pointer border-r px-2 py-1 text-[11px] font-medium last:border-r-0"
+                style={{
+                  borderColor: "var(--border-hairline)",
+                  backgroundColor: active ? "rgba(56, 189, 248, 0.14)" : "transparent",
+                  color: active ? "#7DD3FC" : "var(--text-muted)",
+                  transition: "background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                {btn.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom-left camera preset segmented bar */}
+      <div
+        className="absolute bottom-2.5 left-2.5 flex items-center border"
+        style={{
+          backgroundColor: "rgba(17, 18, 20, 0.82)",
+          borderColor: "var(--border-hairline)",
+        }}
+      >
+        {PRESETS.map((preset) => {
+          const active = cameraPreset === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => setCameraPreset(preset.id)}
+              aria-pressed={active}
+              className="cursor-pointer border-r px-2.5 py-1 text-[11px] font-medium"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: active ? "rgba(56, 189, 248, 0.18)" : "transparent",
+                color: active ? "#E0F2FE" : "var(--text-muted)",
+                transition: "background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+        {bundle.cameras.map((cam, idx) => {
+          const active = cameraPreset === "camera_pov" && activePovCameraId === cam.camera_id;
+          const hasPose = Boolean(cam.calibration.estimated_pose && cam.calibration.estimated_pose.provenance !== "unavailable");
+          return (
+            <button
+              key={cam.camera_id}
+              type="button"
+              disabled={!hasPose}
+              onClick={() => {
+                setActiveCameraId(cam.camera_id);
+                setCameraPreset("camera_pov", cam.camera_id);
+              }}
+              aria-pressed={active}
+              className="cursor-pointer border-r px-2.5 py-1 text-[11px] font-medium last:border-r-0 disabled:cursor-not-allowed disabled:opacity-40"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: active ? "rgba(56, 189, 248, 0.18)" : "transparent",
+                color: active ? "#E0F2FE" : "var(--text-muted)",
+                transition: "background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            >
+              {idx === 0 ? "Cam A" : `Cam ${String.fromCharCode(65 + idx)}`}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
