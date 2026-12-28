@@ -91,6 +91,7 @@ def test_project_create_and_stub_gemini_validation(tmp_path, monkeypatch) -> Non
     assert created["status"] == "created"
     assert client.get(f"/api/v1/projects/{created['project_id']}").status_code == 200
 
+    # Gemini query route now executes cleanly and returns inferred or unavailable response
     valid_query = client.post(
         f"/api/v1/projects/{FIXTURE_PROJECT_ID}/gemini/query",
         json={
@@ -100,4 +101,6 @@ def test_project_create_and_stub_gemini_validation(tmp_path, monkeypatch) -> Non
             "include_keyframes": True,
         },
     )
-    assert valid_query.status_code == 501
+    assert valid_query.status_code == 200
+    body = valid_query.json()
+    assert body["provenance"] in {"inferred", "unavailable"}

@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from replay4d.contracts_loader import load_synthetic_intersection_fixture
+from replay4d.gemini import (
+    analyze_scene,
+    discover_gemini_model,
+    list_eligible_models,
+    query_scene,
+)
+from replay4d.models import GeminiAnalyzeRequest, GeminiQueryRequest
+from replay4d.storage import ProjectStore
+
+
+class _FakeModelsAPI:
+    def __init__(self, models: list[SimpleNamespace], responses: list[str]) -> None:
+        self._models = models
+        self._responses = list(responses)
+        self.generate_calls = 0
+
+    def list(self):
+        return self._models
+
+    def generate_content(self, model: str, contents, config):
+        self.generate_calls += 1
+        text = self._responses.pop(0) if self._responses else "{}"
+        return SimpleNamespace(text=text)
+
+
+class _FakeGenAIClient:
+    def __init__(self, models: list[SimpleNamespace], responses: list[str]) -> None:
+        self.models = _FakeModelsAPI(models, responses)
+
+
+def _sample_catalog() -> list[SimpleNamespace]:
+    return [
+        SimpleNamespace(name="models/text-embedding-004", supported_actions=["embedContent"]),
+        SimpleNamespace(name="models/imagen-3.0-generate", supported_actions=["predict"]),
+        SimpleNamespace(name="models/gemini-2.0-flash-preview-image", supported_actions=["generateContent"]),
+        SimpleNamespace(name="models/gemini-2.5-flash-lite", supported_actions=["generateContent"]),
+        SimpleNamespace(name="models/gemini-2.5-flash", supported_actions=["generateContent"]),
+        SimpleNamespace(name="models/gemini-2.5-pro", supported_actions=["generateContent"]),
+    ]
+
+
+def test_dynamic_model_discovery_and_override() -> None:
+    client = _FakeGenAIClient(_sample_catalog(), [])
+    eligible = list_eligible_models(client)
+    assert "text-embedding-004" not in eligible
+    assert "imagen-3.0-generate" not in eligible
+    assert "gemini-2.5-flash" in eligible
+
+    interactive = discover_gemini_model(client, tier="interactive")
+    assert interactive.model_id == "gemini-2.5-flash"
+
+    deep = discover_gemini_model(client, tier="deep")
+    assert deep.model_id == "gemini-2.5-pro"
+
+    override = discover_gemini_model(client, override_model_id="models/gemini-2.5-pro")
+    assert override.model_id == "gemini-2.5-pro"
+
+    with pytest.raises(ValueError):
+        discover_gemini_model(client, override_model_id="gemini-nonexistent-99")
+
+
+def test_analyze_scene_validates_grounding_caches_and_preserves_geometry(tmp_path: Path) -> None:
+    fixture = load_synthetic_intersection_fixture()
+    original_samples = copy.deepcopy([o.samples for o in fixture.world_objects])
+    real_obj_id = fixture.world_objects[0].object_id
+    real_cam_id = fixture.cameras[0].camera_id
+    duration_s = fixture.timeline.duration_s
+
+    store = ProjectStore(tmp_path / "data")
+    fake_llm_json = json.dumps(
+        {
+            "scene_summary": "Urban intersection with active vehicle and pedestrian flow.",
+            "lighting_preset": "overcast",
+            "environment_observations": ["Four-way crosswalk intersection observed from mast camera."],
+            "suggested_props": [
+                {"prop_type": "tree", "x_m": 0.0, "z_m": 0.0, "label": "Lane Center Tree"},
+                {"prop_type": "street_lamp", "x_m": 18.0, "z_m": 18.0, "label": "Corner Lamp"},
+            ],
+            "events": [
+                {
+                    "event_id": "evt_test_01",
+                    "event_type": "vehicle_turn",
+                    "title": "Primary vehicle maneuver",
+                    "summary": "Vehicle traversed intersection within calibrated frame.",
+                    "start_s": 0.5,
+                    "end_s": duration_s + 25.0,  # Intentionally out of range to test clamping
+                    "severity": "info",
+                    "involved_object_ids": [real_obj_id, "obj_hallucinated_999"],
+                    "confidence_level": "medium",
+                    "uncertainty_note": "Inferred from trajectory summary.",
+                    "evidence_refs": [
+                        {
+                            "ref_type": "world_object",
+                            "camera_id": real_cam_id,
+                            "object_id": real_obj_id,
+                            "track_id": None,
+                            "timestamp_s": 1.0,
+                            "end_timestamp_s": duration_s + 10.0,
+                            "note": "Observed object trajectory.",
+                        },
+                        {
+                            "ref_type": "world_object",
+                            "camera_id": "cam_fake",
+                            "object_id": "obj_fake",
+                            "track_id": None,
+                            "timestamp_s": 1.0,
+                            "end_timestamp_s": None,
+                            "note": "Should be dropped.",
+                        },
+                    ],
+                }
+            ],
+            "limitations_note": "Monocular cues and approximate homography.",
+        }
+    )
+
+    client = _FakeGenAIClient(_sample_catalog(), [fake_llm_json, fake_llm_json])
+
+    analysis, updated_scene = analyze_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiAnalyzeRequest(force_refresh=False, include_layout_refinement=True),
+        client=client,
+    )
+    assert client.models.generate_calls == 1
+    assert analysis.status == "available"
+    assert analysis.provenance == "inferred"
+    assert analysis.model_info is not None and analysis.model_info.model_id == "gemini-2.5-flash"
+
+    # Referential integrity checks
+    assert len(analysis.events) == 1
+    evt = analysis.events[0]
+    assert evt.involved_object_ids == [real_obj_id]
+    assert evt.end_s == pytest.approx(duration_s, abs=1e-3)
+    assert "removed" in evt.uncertainty_note.lower()
+    assert len(evt.evidence_refs) == 1
+    assert evt.evidence_refs[0].object_id == real_obj_id
+    assert evt.evidence_refs[0].end_timestamp_s == pytest.approx(duration_s, abs=1e-3)
+
+    # Props must not be placed inside the active road intersection center (0, 0)
+    tree_prop = next(p for p in updated_scene.props if p.label == "Lane Center Tree")
+    assert abs(tree_prop.position.x) > 5.0 and abs(tree_prop.position.z) > 5.0
+    assert updated_scene.layout_source == "gemini_refined"
+
+    # Deterministic WorldObject samples must remain untouched
+    assert [o.samples for o in fixture.world_objects] == original_samples
+
+    # Second call hits disk cache (0 additional LLM calls)
+    cached_analysis, _ = analyze_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiAnalyzeRequest(force_refresh=False, include_layout_refinement=True),
+        client=client,
+    )
+    assert client.models.generate_calls == 1
+    assert cached_analysis.cache_key == analysis.cache_key
+
+    # force_refresh=True bypasses cache
+    analyze_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiAnalyzeRequest(force_refresh=True, include_layout_refinement=True),
+        client=client,
+    )
+    assert client.models.generate_calls == 2
+
+
+def test_query_scene_grounding_and_unconfigured_degradation(tmp_path: Path, monkeypatch) -> None:
+    fixture = load_synthetic_intersection_fixture()
+    store = ProjectStore(tmp_path / "data")
+    real_obj_id = fixture.world_objects[0].object_id
+
+    # 1. Unconfigured API key returns clean unavailable response
+    monkeypatch.setattr("replay4d.config.get_settings", lambda: SimpleNamespace(gemini_configured=False, gemini_api_key=None, gemini_model=None))
+    monkeypatch.setattr("replay4d.gemini.qa.get_settings", lambda: SimpleNamespace(gemini_configured=False, gemini_api_key=None, gemini_model=None))
+    unconf = query_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiQueryRequest(question="What happened?", include_keyframes=False),
+        client=None,
+    )
+    assert unconf.provenance == "unavailable"
+    assert unconf.confidence_level == "unavailable"
+
+    # 2. Grounded Q&A strips hallucinated IDs
+    resp_json = json.dumps(
+        {
+            "answer": f"Object {real_obj_id} moved through the intersection.",
+            "confidence_level": "medium",
+            "uncertainty_note": "Based on estimated trajectory digest.",
+            "evidence_refs": [
+                {
+                    "ref_type": "world_object",
+                    "camera_id": fixture.cameras[0].camera_id,
+                    "object_id": real_obj_id,
+                    "track_id": None,
+                    "timestamp_s": 2.0,
+                    "end_timestamp_s": None,
+                    "note": "Track entry.",
+                }
+            ],
+            "suggested_focus_timestamp_s": 999.0,
+            "suggested_object_ids": [real_obj_id, "obj_ghost"],
+        }
+    )
+    client = _FakeGenAIClient(_sample_catalog(), [resp_json])
+    ans = query_scene(
+        bundle=fixture,
+        store=store,
+        request=GeminiQueryRequest(question="Describe the first object.", include_keyframes=False),
+        client=client,
+    )
+    assert ans.provenance == "inferred"
+    assert ans.suggested_object_ids == [real_obj_id]
+    assert ans.suggested_focus_timestamp_s == pytest.approx(fixture.timeline.duration_s, abs=1e-3)
+    assert ans.model_info is not None and ans.model_info.model_id == "gemini-2.5-flash"

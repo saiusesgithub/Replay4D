@@ -43,6 +43,20 @@ Both clips verified `206 Partial Content` on `cfr_proxy` `Range` requests and `2
 
 ---
 
+## Milestone B — Gemini Runtime Intelligence (`google-genai`)
+
+### Architecture Summary (`apps/api/replay4d/gemini/`)
+- **SDK**: Official `google-genai` (`1.75.0`) installed via `uv sync --extra gemini`. Never uses deprecated `google-generativeai`.
+- **Dynamic Model Discovery (`model_registry.py`)**: Calls `client.models.list()` at runtime, filters multimodal `generateContent` Gemini models (excluding embedding/imagen/veo/tts/audio/live/aqa models), selects newest stable Flash (interactive) or Pro (deep) tier, or validates `GEMINI_MODEL` override against the live catalog. Zero hardcoded unverified model IDs.
+- **Context Packaging (`context_builder.py`)**: Extracts downsampled JPEG keyframes (`max 1024 px`, quality `82`), renders calibrated metric ground-grid overlay (`4 m` spacing) for spatial layout grounding, and builds a compact deterministic trajectory digest (entry/exit quadrants, turn class, mean/max speed, stop intervals, pairwise close-proximity encounters `<= 6.0 m`).
+- **Scene Analysis & Layout Refinement (`analyzer.py`)**: Structured JSON generation via `GenerateContentConfig(response_mime_type="application/json", response_schema=..., temperature=0.2)` with bounded retry/backoff on transient `429`/`5xx` and single schema-repair retry. Produces `SceneEventAnnotation[]`, scene summary, observations, and safe `inferred` static props clamped outside active road lanes (`layout_source="gemini_refined"`). Disk cached by `sha256(prompt_version + revision_hash + model_id + layout_flag)`.
+- **Natural-Language Q&A (`qa.py`)**: Grounded Q&A referencing real timestamps, cameras, and `object_id`s with explicit `uncertainty_note`.
+- **Referential Integrity Validator (`validator.py`)**: Verifies every cited `object_id`, `track_id`, and `camera_id` exists in the real `SceneReconstructionBundle`, strips ungrounded IDs with audit note, clamps timestamps to `[0.0, duration_s]`, enforces `provenance = "inferred"`, and never mutates deterministic `WorldObject.samples`.
+- **Routes (`routes/gemini.py`)**: `GET /api/v1/projects/{id}/gemini/analysis`, `POST /api/v1/projects/{id}/gemini/analyze`, `POST /api/v1/projects/{id}/gemini/query`.
+- **Live Key Status**: `GEMINI_API_KEY` is **not** configured in this local machine's `.env` yet; graceful offline degradation (`status="unavailable"`) and all mocked `google-genai` integration tests pass (`20/20`). Drop the workshop key into gitignored `.env` (`GEMINI_API_KEY=...`) to run live inference immediately without code changes.
+
+---
+
 ## AI Assistance Attribution
 
 - **Vijay Kumar Amani** directed architecture priorities, branch discipline, ownership boundaries, and milestone verification.
