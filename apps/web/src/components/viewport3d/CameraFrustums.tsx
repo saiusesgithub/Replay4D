@@ -1,10 +1,11 @@
 "use client";
 
-import { Html, Line } from "@react-three/drei";
+import { Line } from "@react-three/drei";
 import { useMemo } from "react";
 import type { CameraConfig } from "@replay4d/contracts";
 
 interface CameraFrustumsProps {
+  projectId: string;
   cameras: CameraConfig[];
   activeCameraId: string | null;
   visible: boolean;
@@ -68,23 +69,12 @@ function FrustumGizmo({
       {frustumLines.map((pts, idx) => (
         <Line key={idx} points={pts} color={accent} lineWidth={isActive ? 1.8 : 1.0} transparent opacity={isActive ? 0.85 : 0.45} />
       ))}
-      <Html position={[0, 0.75, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
-        <div
-          className="font-mono-tabular whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-none"
-          style={{
-            backgroundColor: "rgba(17, 18, 20, 0.85)",
-            borderColor: accent,
-            color: isActive ? "#E0F2FE" : "#CBD5E1",
-          }}
-        >
-          {camera.role === "primary" ? "Cam A" : "Cam B"} · est. pose
-        </div>
-      </Html>
     </group>
   );
 }
 
 export function CameraFrustums({
+  projectId,
   cameras,
   activeCameraId,
   visible,
@@ -95,7 +85,7 @@ export function CameraFrustums({
     <group>
       {cameras.map((cam) => (
         <FrustumGizmo
-          key={cam.camera_id}
+          key={`${projectId}:${cam.camera_id}`}
           camera={cam}
           isActive={cam.camera_id === activeCameraId}
           onClick={() => onSelectCamera(cam.camera_id)}

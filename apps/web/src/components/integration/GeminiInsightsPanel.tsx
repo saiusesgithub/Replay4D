@@ -1,20 +1,28 @@
 "use client";
 
 import { Loader2, RefreshCw, Send } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { GeminiQueryResponse } from "@replay4d/contracts";
 import {
   ApiHttpError,
   DEFAULT_API_BASE_URL,
+  fetchReconstructionScene,
   postGeminiQuery,
   triggerGeminiAnalysis,
 } from "@/lib/api";
+import { deriveSceneRenderPlan } from "@/lib/sceneLayout";
 import { useWorkstationStore } from "@/store/workstationStore";
 
-const QUICK_PROMPTS = [
+const INTERSECTION_PROMPTS = [
   "Which vehicle stopped near the crosswalk?",
   "Summarize the main intersection interactions.",
   "Describe any close-proximity moments and uncertainty.",
+];
+
+const HIGHWAY_PROMPTS = [
+  "Summarize traffic flow across the highway lanes.",
+  "Which trucks appear and when?",
+  "Describe speeds, gaps, and reconstruction uncertainty.",
 ];
 
 export function GeminiInsightsPanel() {
@@ -22,6 +30,10 @@ export function GeminiInsightsPanel() {
   const currentTimeS = useWorkstationStore((s) => s.currentTimeS);
   const selectedObjectId = useWorkstationStore((s) => s.selectedObjectId);
   const jumpToEvidence = useWorkstationStore((s) => s.jumpToEvidence);
+
+  const renderPlan = useMemo(() => deriveSceneRenderPlan(bundle), [bundle]);
+  const quickPrompts =
+    renderPlan.kind === "calibrated_highway" ? HIGHWAY_PROMPTS : INTERSECTION_PROMPTS;
 
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
@@ -43,10 +55,32 @@ export function GeminiInsightsPanel() {
         include_layout_refinement: true,
         include_cross_camera_assist: true,
       });
-      useWorkstationStore.setState((s) => ({
-        bundle: { ...s.bundle, gemini_analysis: updated },
-      }));
-      setRefreshNotice("Gemini analysis refreshed from backend.");
+      if (updated.status === "available") {
+        try {
+          const freshBundle = await fetchReconstructionScene(bundle.project.project_id);
+          useWorkstationStore.setState((s) => ({
+            bundle: freshBundle,
+            currentTimeS: Math.min(s.currentTimeS, freshBundle.timeline.duration_s),
+            selectedObjectId: freshBundle.world_objects.some(
+              (o) => o.object_id === s.selectedObjectId
+            )
+              ? s.selectedObjectId
+              : null,
+          }));
+        } catch {
+          useWorkstationStore.setState((s) => ({
+            bundle: { ...s.bundle, gemini_analysis: updated },
+          }));
+        }
+        setRefreshNotice("Gemini analysis and scene layout refreshed from backend.");
+      } else {
+        useWorkstationStore.setState((s) => ({
+          bundle: { ...s.bundle, gemini_analysis: updated },
+        }));
+        setRefreshNotice(
+          updated.unavailable_reason ?? "Gemini analysis unavailable on backend."
+        );
+      }
     } catch (err) {
       if (err instanceof ApiHttpError && err.isNotImplemented) {
         setRefreshNotice(
@@ -197,7 +231,7 @@ export function GeminiInsightsPanel() {
       <div className="p-3">
         <div className="mb-1.5 text-[11px] font-semibold text-[#97A0AD]">Scene Q&A</div>
         <div className="mb-2 flex flex-wrap gap-1">
-          {QUICK_PROMPTS.map((qp) => (
+          {quickPrompts.map((qp) => (
             <button
               key={qp}
               type="button"

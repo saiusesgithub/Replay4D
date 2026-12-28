@@ -1,22 +1,22 @@
 "use client";
 
-import { Html, Line } from "@react-three/drei";
+import { Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import type { InterpolationPolicy, WorldObject } from "@replay4d/contracts";
 import { evaluateWorldObjectAtTime } from "@/lib/interpolation";
-import { playbackClock, useWorkstationStore } from "@/store/workstationStore";
+import { playbackClock } from "@/store/workstationStore";
 import { resolveObjectColor, WorldObjectMesh } from "./ProceduralAssets";
 
 interface DynamicObjectsLayerProps {
+  projectId: string;
   objects: WorldObject[];
   policy: InterpolationPolicy;
   hiddenIds: string[];
   selectedId: string | null;
   showTrails: boolean;
   showUncertainty: boolean;
-  showLabels: boolean;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
 }
@@ -27,7 +27,6 @@ function TrackedObjectActor({
   isSelected,
   showTrails,
   showUncertainty,
-  showLabels,
   onSelect,
   onHover,
 }: {
@@ -36,7 +35,6 @@ function TrackedObjectActor({
   isSelected: boolean;
   showTrails: boolean;
   showUncertainty: boolean;
-  showLabels: boolean;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
 }) {
@@ -49,11 +47,7 @@ function TrackedObjectActor({
   const stridePhaseRef = useRef<number>(0);
 
   const [isBridged, setIsBridged] = useState(false);
-  const [liveVisible, setLiveVisible] = useState(true);
-  const [liveSpeed, setLiveSpeed] = useState(0);
   const lastModeRef = useRef<string>("observed");
-  const lastVisRef = useRef<boolean>(true);
-  const lastSpeedUiRef = useRef<number>(0);
 
   const color = useMemo(() => resolveObjectColor(obj), [obj]);
 
@@ -95,11 +89,6 @@ function TrackedObjectActor({
     const evaluated = evaluateWorldObjectAtTime(obj, playbackClock.currentTimeS, policy);
     root.visible = evaluated.visible;
 
-    if (evaluated.visible !== lastVisRef.current) {
-      lastVisRef.current = evaluated.visible;
-      setLiveVisible(evaluated.visible);
-    }
-
     if (!evaluated.visible) return;
 
     root.position.set(evaluated.position.x, 0, evaluated.position.z);
@@ -126,12 +115,6 @@ function TrackedObjectActor({
     if (evaluated.interpolation_mode !== lastModeRef.current) {
       lastModeRef.current = evaluated.interpolation_mode;
       setIsBridged(bridgedNow);
-    }
-
-    const now = performance.now();
-    if (now - lastSpeedUiRef.current > 200) {
-      lastSpeedUiRef.current = now;
-      setLiveSpeed(evaluated.speed_mps);
     }
   });
 
@@ -212,45 +195,19 @@ function TrackedObjectActor({
             />
           </mesh>
         )}
-
-        {/* Compact fixed-size floating callout label (never blows up when zooming close) */}
-        {showLabels && liveVisible && (
-          <Html
-            position={[0, obj.dimensions_m.height_m + 0.55, 0]}
-            center
-            zIndexRange={[1, 0]}
-            style={{ pointerEvents: "none" }}
-          >
-            <div
-              className="font-mono-tabular whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-none"
-              style={{
-                backgroundColor: isSelected ? "rgba(14, 165, 233, 0.24)" : "rgba(17, 18, 20, 0.84)",
-                borderColor: isSelected
-                  ? "#38BDF8"
-                  : isBridged
-                    ? "#E59B2C"
-                    : "rgba(148, 163, 184, 0.35)",
-                color: isSelected ? "#E0F2FE" : isBridged ? "#FCD34D" : "#DCE2EC",
-              }}
-            >
-              {obj.display_label} · {liveSpeed.toFixed(1)} m/s
-              {isBridged ? " · bridged" : ""}
-            </div>
-          </Html>
-        )}
       </group>
     </group>
   );
 }
 
 export function DynamicObjectsLayer({
+  projectId,
   objects,
   policy,
   hiddenIds,
   selectedId,
   showTrails,
   showUncertainty,
-  showLabels,
   onSelect,
   onHover,
 }: DynamicObjectsLayerProps) {
@@ -262,13 +219,12 @@ export function DynamicObjectsLayer({
         .filter((obj) => !hiddenSet.has(obj.object_id))
         .map((obj) => (
           <TrackedObjectActor
-            key={obj.object_id}
+            key={`${projectId}:${obj.object_id}`}
             obj={obj}
             policy={policy}
             isSelected={obj.object_id === selectedId}
             showTrails={showTrails}
             showUncertainty={showUncertainty}
-            showLabels={showLabels}
             onSelect={onSelect}
             onHover={onHover}
           />

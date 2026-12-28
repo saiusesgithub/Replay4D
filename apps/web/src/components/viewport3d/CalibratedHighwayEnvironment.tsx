@@ -1,11 +1,64 @@
 "use client";
 
 import { useMemo } from "react";
+import type { StaticProp } from "@replay4d/contracts";
 import type { CalibratedHighwayPlan, CarriagewaySpec } from "@/lib/sceneLayout";
 
 interface CalibratedHighwayEnvironmentProps {
   plan: CalibratedHighwayPlan;
   showGrid: boolean;
+}
+
+function RoadsideProp({ prop }: { prop: StaticProp }) {
+  const { x, y, z } = prop.position;
+  switch (prop.prop_type) {
+    case "street_lamp":
+      return (
+        <group position={[x, y, z]} rotation={[0, prop.yaw_rad, 0]}>
+          <mesh position={[0, 3.6, 0]} castShadow>
+            <cylinderGeometry args={[0.08, 0.14, 7.2, 8]} />
+            <meshStandardMaterial color="#586170" roughness={0.45} metalness={0.65} />
+          </mesh>
+          <mesh position={[0, 7.1, 0.85]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.055, 0.065, 1.8, 6]} />
+            <meshStandardMaterial color="#586170" roughness={0.45} metalness={0.65} />
+          </mesh>
+          <mesh position={[0, 6.98, 1.65]}>
+            <boxGeometry args={[0.36, 0.12, 0.56]} />
+            <meshStandardMaterial color="#2A2F37" roughness={0.6} />
+          </mesh>
+        </group>
+      );
+    case "tree": {
+      const s = prop.scale.y || 1;
+      return (
+        <group position={[x, y, z]} rotation={[0, prop.yaw_rad, 0]} scale={[s, s, s]}>
+          <mesh position={[0, 1.25, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.24, 2.3, 6]} />
+            <meshStandardMaterial color="#5C4A3A" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 2.85, 0]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1.35, 0]} />
+            <meshStandardMaterial color="#3F5E48" roughness={0.92} flatShading />
+          </mesh>
+        </group>
+      );
+    }
+    case "building_block":
+      return (
+        <mesh position={[x, y + prop.scale.y / 2, z]} rotation={[0, prop.yaw_rad, 0]} castShadow receiveShadow>
+          <boxGeometry args={[prop.scale.x, prop.scale.y, prop.scale.z]} />
+          <meshStandardMaterial color="#3B414C" roughness={0.86} metalness={0.08} />
+        </mesh>
+      );
+    default:
+      return (
+        <mesh position={[x, y + Math.max(0.5, prop.scale.y) / 2, z]} rotation={[0, prop.yaw_rad, 0]} castShadow receiveShadow>
+          <boxGeometry args={[Math.max(0.5, prop.scale.x), Math.max(0.5, prop.scale.y), Math.max(0.5, prop.scale.z)]} />
+          <meshStandardMaterial color="#4B5260" roughness={0.85} />
+        </mesh>
+      );
+  }
 }
 
 function CarriagewayDeck({
@@ -180,6 +233,11 @@ export function CalibratedHighwayEnvironment({
             <meshStandardMaterial color="#DCE2EC" roughness={0.6} />
           </mesh>
         </group>
+      ))}
+
+      {/* Validated roadside props outside active carriageway + shoulders */}
+      {plan.safeProps?.map((prop) => (
+        <RoadsideProp key={prop.prop_id} prop={prop} />
       ))}
 
       {/* Subtle metric reference grid */}

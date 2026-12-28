@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type { ComponentRef } from "react";
 import { Vector3 } from "three";
+import type { StaticSceneGeometry } from "@replay4d/contracts";
 import { evaluateWorldObjectAtTime } from "@/lib/interpolation";
 import type { SceneRenderPlan } from "@/lib/sceneLayout";
 import { playbackClock, useWorkstationStore } from "@/store/workstationStore";
@@ -45,22 +46,75 @@ export function PlaybackTicker() {
   return null;
 }
 
-export function SceneLighting({ isWideCorridor = false }: { isWideCorridor?: boolean }) {
+const LIGHTING_PRESETS: Record<
+  StaticSceneGeometry["lighting_preset"],
+  { bg: string; hemiSky: string; hemiGround: string; hemiInt: number; keyColor: string; keyInt: number; fillColor: string; fillInt: number }
+> = {
+  daylight: {
+    bg: "#14171D",
+    hemiSky: "#CAD8EB",
+    hemiGround: "#323842",
+    hemiInt: 1.15,
+    keyColor: "#FFF4E4",
+    keyInt: 1.9,
+    fillColor: "#8CB4E6",
+    fillInt: 0.85,
+  },
+  overcast: {
+    bg: "#15181E",
+    hemiSky: "#B8C4D4",
+    hemiGround: "#353B45",
+    hemiInt: 1.35,
+    keyColor: "#E4EAF2",
+    keyInt: 1.2,
+    fillColor: "#9AB0CC",
+    fillInt: 0.95,
+  },
+  dusk: {
+    bg: "#15141B",
+    hemiSky: "#948FB8",
+    hemiGround: "#2C2933",
+    hemiInt: 0.85,
+    keyColor: "#F5B882",
+    keyInt: 1.35,
+    fillColor: "#6B8BB8",
+    fillInt: 0.75,
+  },
+  night: {
+    bg: "#0D1016",
+    hemiSky: "#4B5D7A",
+    hemiGround: "#1B1E24",
+    hemiInt: 0.6,
+    keyColor: "#A9C1E0",
+    keyInt: 0.9,
+    fillColor: "#4F6B94",
+    fillInt: 0.55,
+  },
+};
+
+export function SceneLighting({
+  isWideCorridor = false,
+  lightingPreset = "daylight",
+}: {
+  isWideCorridor?: boolean;
+  lightingPreset?: StaticSceneGeometry["lighting_preset"];
+}) {
   const shadowSpan = isWideCorridor ? 75 : 36;
   const fogNear = isWideCorridor ? 110 : 56;
   const fogFar = isWideCorridor ? 260 : 130;
+  const lp = LIGHTING_PRESETS[lightingPreset] ?? LIGHTING_PRESETS.daylight;
 
   return (
     <>
-      <color attach="background" args={["#14171D"]} />
-      <fog attach="fog" args={["#14171D", fogNear, fogFar]} />
+      <color attach="background" args={[lp.bg]} />
+      <fog attach="fog" args={[lp.bg, fogNear, fogFar]} />
 
-      <hemisphereLight args={["#CAD8EB", "#323842", 1.15]} />
+      <hemisphereLight args={[lp.hemiSky, lp.hemiGround, lp.hemiInt]} />
 
       <directionalLight
         position={[24, 38, 22]}
-        intensity={1.9}
-        color="#FFF4E4"
+        intensity={lp.keyInt}
+        color={lp.keyColor}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -75,7 +129,7 @@ export function SceneLighting({ isWideCorridor = false }: { isWideCorridor?: boo
       />
 
       {/* Cool fill light to separate dark vehicle silhouettes */}
-      <directionalLight position={[-28, 20, -24]} intensity={0.85} color="#8CB4E6" />
+      <directionalLight position={[-28, 20, -24]} intensity={lp.fillInt} color={lp.fillColor} />
 
       <ContactShadows
         position={[0, 0.012, 0]}

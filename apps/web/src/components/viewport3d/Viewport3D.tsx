@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { formatTimecode } from "@/lib/interpolation";
 import { deriveSceneRenderPlan } from "@/lib/sceneLayout";
 import {
@@ -13,6 +13,11 @@ import { CalibratedHighwayEnvironment } from "./CalibratedHighwayEnvironment";
 import { CameraFrustums } from "./CameraFrustums";
 import { DynamicObjectsLayer } from "./DynamicObjectsLayer";
 import { IntersectionEnvironment } from "./IntersectionEnvironment";
+import {
+  type ProjectedLabelEntry,
+  ViewportLabelsDOM,
+  ViewportLabelsProjector,
+} from "./ProjectedLabels";
 import { CameraRigController, PlaybackTicker, SceneLighting } from "./SceneRig";
 
 const PRESETS: Array<{ id: CameraPreset; label: string }> = [
@@ -45,8 +50,11 @@ export function Viewport3D() {
   const setHoveredObject = useWorkstationStore((s) => s.setHoveredObject);
   const toggleOverlay = useWorkstationStore((s) => s.toggleOverlay);
 
+  const labelRefs = useRef<Map<string, ProjectedLabelEntry>>(new Map());
   const renderPlan = useMemo(() => deriveSceneRenderPlan(bundle), [bundle]);
   const isHighway = renderPlan.kind === "calibrated_highway";
+  const isGeminiRefined = renderPlan.geometrySource === "gemini_refined";
+  const projectId = bundle.project.project_id;
 
   return (
     <div className="relative h-full w-full select-none overflow-hidden bg-[#14171D]">
@@ -57,7 +65,10 @@ export function Viewport3D() {
         onPointerMissed={() => selectObject(null)}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
-        <SceneLighting isWideCorridor={isHighway} />
+        <SceneLighting
+          isWideCorridor={isHighway}
+          lightingPreset={bundle.static_scene.lighting_preset}
+        />
         <PlaybackTicker />
         <CameraRigController renderPlan={renderPlan} />
         {renderPlan.kind === "calibrated_highway" ? (
@@ -66,17 +77,18 @@ export function Viewport3D() {
           <IntersectionEnvironment staticScene={bundle.static_scene} showGrid={overlays.grid} />
         )}
         <DynamicObjectsLayer
+          projectId={projectId}
           objects={bundle.world_objects}
           policy={bundle.timeline.interpolation_policy}
           hiddenIds={hiddenObjectIds}
           selectedId={selectedObjectId}
           showTrails={overlays.trails}
           showUncertainty={overlays.uncertainty}
-          showLabels={overlays.labels}
           onSelect={selectObject}
           onHover={setHoveredObject}
         />
         <CameraFrustums
+          projectId={projectId}
           cameras={bundle.cameras}
           activeCameraId={activeCameraId}
           visible={overlays.frustums}
@@ -85,7 +97,30 @@ export function Viewport3D() {
             setCameraPreset("camera_pov", camId);
           }}
         />
+        <ViewportLabelsProjector
+          projectId={projectId}
+          objects={bundle.world_objects}
+          cameras={bundle.cameras}
+          policy={bundle.timeline.interpolation_policy}
+          hiddenIds={hiddenObjectIds}
+          showLabels={overlays.labels}
+          showFrustums={overlays.frustums}
+          labelRefs={labelRefs}
+        />
       </Canvas>
+
+      {/* Single-root React DOM overlay for projected 3D labels */}
+      <ViewportLabelsDOM
+        projectId={projectId}
+        objects={bundle.world_objects}
+        cameras={bundle.cameras}
+        hiddenIds={hiddenObjectIds}
+        selectedId={selectedObjectId}
+        activeCameraId={activeCameraId}
+        showLabels={overlays.labels}
+        showFrustums={overlays.frustums}
+        labelRefs={labelRefs}
+      />
 
       {/* Top HUD row (flex-wrap avoids overlap at narrow viewport widths) */}
       <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-20 flex flex-wrap items-center justify-between gap-2">
@@ -102,10 +137,12 @@ export function Viewport3D() {
           <span>{bundle.project.coordinate_system}</span>
           {" · "}
           <span>{bundle.world_objects.length} tracks</span>
-          {isHighway && (
+          {!bundle.project.is_synthetic && (
             <>
               {" · "}
-              <span style={{ color: "#E59B2C" }}>{renderPlan.label}</span>
+              <span style={{ color: isGeminiRefined ? "#E59B2C" : "#94A3B8" }}>
+                {renderPlan.label}
+              </span>
             </>
           )}
         </div>

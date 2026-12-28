@@ -310,7 +310,8 @@ export function RightInspectorPanel({
           </div>
         )}
 
-        {rightTab === "evidence" && evidenceSlot}
+        {/* Keep video evidence slot mounted to avoid aborting HTTP 206 range streams on tab switch */}
+        <div className={rightTab === "evidence" ? "" : "hidden"}>{evidenceSlot}</div>
         {rightTab === "gemini" && geminiSlot}
       </div>
     </aside>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Video } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveMediaUrl } from "@/lib/api";
 import { formatTimecode } from "@/lib/interpolation";
 import { useWorkstationStore } from "@/store/workstationStore";
@@ -11,6 +11,7 @@ export function VideoEvidenceMonitor() {
   const currentTimeS = useWorkstationStore((s) => s.currentTimeS);
   const isPlaying = useWorkstationStore((s) => s.isPlaying);
   const playbackRate = useWorkstationStore((s) => s.playbackRate);
+  const rightTab = useWorkstationStore((s) => s.rightTab);
   const activeCameraId = useWorkstationStore((s) => s.activeCameraId);
   const selectedObjectId = useWorkstationStore((s) => s.selectedObjectId);
   const localPreviews = useWorkstationStore((s) => s.localPreviews);
@@ -18,6 +19,7 @@ export function VideoEvidenceMonitor() {
   const selectObject = useWorkstationStore((s) => s.selectObject);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   const cam = bundle.cameras.find((c) => c.camera_id === activeCameraId) ?? bundle.cameras[0];
   const localPreview = localPreviews.find((p) => p.cameraId === activeCameraId) ?? null;
@@ -39,10 +41,19 @@ export function VideoEvidenceMonitor() {
   const syncOffsetS = localPreview ? 0 : (cam?.sync.sync_offset_s ?? 0);
   const targetVideoTimeS = Math.max(0, currentTimeS - syncOffsetS);
 
+  // Reset playback error cleanly whenever video source changes
+  useEffect(() => {
+    setPlaybackError(null);
+  }, [videoSrc]);
+
   // Sync HTML5 video playhead tightly to the 3D workstation timeline clock
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid || !videoSrc) return;
+    if (rightTab !== "evidence") {
+      if (!vid.paused) vid.pause();
+      return;
+    }
     vid.playbackRate = playbackRate;
     const drift = Math.abs(vid.currentTime - targetVideoTimeS);
     if (!isPlaying) {
@@ -54,7 +65,7 @@ export function VideoEvidenceMonitor() {
         void vid.play().catch(() => {});
       }
     }
-  }, [isPlaying, playbackRate, targetVideoTimeS, videoSrc]);
+  }, [isPlaying, playbackRate, rightTab, targetVideoTimeS, videoSrc]);
 
   // Map active camera tracks onto nearest 2D bounding boxes at currentTimeS
   const trackToWorldObject = useMemo(() => {
@@ -163,15 +174,40 @@ export function VideoEvidenceMonitor() {
       {/* Synchronized video / 2D track overlay monitor */}
       <div className="relative aspect-video w-full overflow-hidden border border-[#2B2F37] bg-[#0D1014]">
         {videoSrc ? (
-          <video
-            ref={videoRef}
-            src={videoSrc}
-            poster={posterSrc}
-            muted
-            playsInline
-            preload="auto"
-            className="h-full w-full object-fill"
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={videoSrc}
+              poster={posterSrc}
+              muted
+              playsInline
+              preload="metadata"
+              onLoadedData={() => setPlaybackError(null)}
+              onError={(e) => {
+                const code = e.currentTarget.error?.code;
+                // Ignore harmless canceled range/seek aborts (MEDIA_ERR_ABORTED = 1)
+                if (code === undefined || code === MediaError.MEDIA_ERR_ABORTED) {
+                  return;
+                }
+                const messageMap: Record<number, string> = {
+                  [MediaError.MEDIA_ERR_NETWORK]: "Network error while streaming source video.",
+                  [MediaError.MEDIA_ERR_DECODE]: "Browser could not decode this video frame.",
+                  [MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED]:
+                    "Source video format is unsupported or unreachable.",
+                };
+                setPlaybackError(messageMap[code] ?? `Video playback error (code ${code}).`);
+              }}
+              className="h-full w-full object-fill"
+            />
+            {playbackError && (
+              <div
+                role="alert"
+                className="absolute inset-x-2 top-2 border border-[#E05252] bg-[#281316]/95 px-2 py-1 text-[10px] text-[#FCA5A5]"
+              >
+                {playbackError}
+              </div>
+            )}
+          </>
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center">
             <Video className="mb-1 h-4 w-4 text-[#64748B]" />
