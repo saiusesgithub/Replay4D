@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --bg-shell: #111214;
+  --bg-panel: #17191d;
+  --bg-elevated: #1f2228;
+  --bg-hover: #262a32;
+  --border-hairline: #2b2f37;
+  --text-primary: #eceef2;
+  --text-muted: #97a0ad;
+  --accent-cyan: #38bdf8;
+  --accent-blue: #0ea5e9;
+  --status-measured: #3bb273;
+  --status-estimated: #38bdf8;
+  --status-inferred: #e59b2c;
+  --status-unavailable: #e05252;
+  --font-ui: "Inter", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-shell);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.workstation-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.workstation-scroll::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+}
+
+.workstation-scroll::-webkit-scrollbar-thumb {
+  background: #363c46;
+}
+
+.workstation-scroll::-webkit-scrollbar-thumb:hover {
+  background: #48505e;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--accent-cyan);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

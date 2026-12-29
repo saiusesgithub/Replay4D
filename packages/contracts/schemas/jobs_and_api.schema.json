@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/jobs_and_api.schema.json",
+  "title": "Replay4D API Envelopes, Processing Jobs, and Health Contracts",
+  "$defs": {
+    "HealthResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "service",
+        "schema_version",
+        "api_version",
+        "contracts_available",
+        "synthetic_fixture_available",
+        "gemini_status",
+        "detector_backend_default",
+        "timestamp_iso"
+      ],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "degraded"] },
+        "service": { "type": "string", "const": "replay4d-api" },
+        "schema_version": { "$ref": "common.schema.json#/$defs/SchemaVersion" },
+        "api_version": { "type": "string", "minLength": 1 },
+        "contracts_available": { "type": "boolean" },
+        "synthetic_fixture_available": { "type": "boolean" },
+        "gemini_status": { "type": "string", "enum": ["configured", "unconfigured", "unavailable"] },
+        "detector_backend_default": { "type": "string", "minLength": 1 },
+        "timestamp_iso": { "type": "string", "format": "date-time" }
+      }
+    },
+    "JobStage": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "media_ingest",
+        "detect_and_track",
+        "project_and_smooth",
+        "multi_camera_fusion",
+        "scene_geometry",
+        "gemini_analysis",
+        "completed",
+        "failed"
+      ]
+    },
+    "ProcessingJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "project_id",
+        "job_type",
+        "status",
+        "stage",
+        "progress_pct",
+        "message",
+        "error_detail",
+        "created_at_iso",
+        "updated_at_iso"
+      ],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "project_id": { "type": "string", "minLength": 1 },
+        "job_type": { "type": "string", "enum": ["ingest", "reconstruct", "gemini_analyze"] },
+        "status": { "type": "string", "enum": ["queued", "running", "completed", "failed"] },
+        "stage": { "$ref": "#/$defs/JobStage" },
+        "progress_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "message": { "type": "string", "minLength": 1 },
+        "error_detail": { "type": ["string", "null"] },
+        "created_at_iso": { "type": "string", "format": "date-time" },
+        "updated_at_iso": { "type": "string", "format": "date-time" }
+      }
+    },
+    "JobProgressEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id", "stage", "progress_pct", "message", "timestamp_iso"],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "stage": { "$ref": "#/$defs/JobStage" },
+        "progress_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "message": { "type": "string", "minLength": 1 },
+        "timestamp_iso": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ReconstructRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sample_fps": { "type": "number", "minimum": 1, "maximum": 30, "default": 8 },
+        "detector_backend": { "type": "string", "default": "yolox_onnx" },
+        "run_gemini_analysis": { "type": "boolean", "default": false }
+      }
+    },
+    "VideoUploadResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "camera", "job"],
+      "properties": {
+        "project_id": { "type": "string", "minLength": 1 },
+        "camera": { "$ref": "camera.schema.json#/$defs/CameraConfig" },
+        "job": {
+          "oneOf": [{ "$ref": "#/$defs/ProcessingJob" }, { "type": "null" }]
+        }
+      }
+    },
+    "TrajectoriesResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "project_id", "is_synthetic", "world_objects", "camera_tracks"],
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/SchemaVersion" },
+        "project_id": { "type": "string", "minLength": 1 },
+        "is_synthetic": { "type": "boolean" },
+        "world_objects": {
+          "type": "array",
+          "items": { "$ref": "tracking.schema.json#/$defs/WorldObject" }
+        },
+        "camera_tracks": {
+          "type": "array",
+          "items": { "$ref": "tracking.schema.json#/$defs/CameraTrack" }
+        }
+      }
+    },
+    "AssociationDecisionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_status"],
+      "properties": {
+        "decision_status": { "type": "string", "enum": ["confirmed", "rejected"] }
+      }
+    },
+    "ApiErrorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "detail": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

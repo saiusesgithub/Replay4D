@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/common.schema.json",
+  "title": "Replay4D Common Primitives",
+  "$defs": {
+    "SchemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "ProvenanceStatus": {
+      "type": "string",
+      "enum": ["measured", "estimated", "inferred", "unavailable"]
+    },
+    "Vec2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "Vec3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "PixelPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["u_px", "v_px", "u_norm", "v_norm"],
+      "properties": {
+        "u_px": { "type": "number", "minimum": 0 },
+        "v_px": { "type": "number", "minimum": 0 },
+        "u_norm": { "type": "number", "minimum": 0, "maximum": 1 },
+        "v_norm": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "BoundingBox2D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x1_px", "y1_px", "x2_px", "y2_px"],
+      "properties": {
+        "x1_px": { "type": "number", "minimum": 0 },
+        "y1_px": { "type": "number", "minimum": 0 },
+        "x2_px": { "type": "number", "minimum": 0 },
+        "y2_px": { "type": "number", "minimum": 0 }
+      }
+    },
+    "SemanticObjectClass": {
+      "type": "string",
+      "enum": [
+        "car",
+        "truck",
+        "bus",
+        "motorcycle",
+        "bicycle",
+        "person",
+        "traffic_light",
+        "stop_sign",
+        "unknown_dynamic"
+      ]
+    },
+    "EnvironmentType": {
+      "type": "string",
+      "enum": [
+        "urban_intersection",
+        "parking_lot",
+        "warehouse_aisle",
+        "public_plaza",
+        "custom_ground_plane"
+      ]
+    },
+    "ConfidenceLevel": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "Matrix3x3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": { "type": "number" }
+      }
+    }
+  }
+}

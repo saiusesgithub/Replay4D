@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://replay4d.dev/schemas/v1/gemini.schema.json",
+  "title": "Replay4D Gemini Analysis and Q&A Contracts",
+  "$defs": {
+    "EvidenceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref_type",
+        "camera_id",
+        "object_id",
+        "track_id",
+        "timestamp_s",
+        "end_timestamp_s",
+        "note"
+      ],
+      "properties": {
+        "ref_type": {
+          "type": "string",
+          "enum": ["camera_frame", "world_object", "time_range", "cross_camera_pair"]
+        },
+        "camera_id": { "type": ["string", "null"] },
+        "object_id": { "type": ["string", "null"] },
+        "track_id": { "type": ["string", "null"] },
+        "timestamp_s": { "type": ["number", "null"], "minimum": 0 },
+        "end_timestamp_s": { "type": ["number", "null"], "minimum": 0 },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "GeminiModelInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model_id", "sdk_version", "discovered_at_iso"],
+      "properties": {
+        "model_id": { "type": "string", "minLength": 1 },
+        "sdk_version": { "type": "string", "minLength": 1 },
+        "discovered_at_iso": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SceneEventAnnotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "event_type",
+        "title",
+        "summary",
+        "start_s",
+        "end_s",
+        "severity",
+        "involved_object_ids",
+        "confidence_level",
+        "uncertainty_note",
+        "evidence_refs",
+        "provenance"
+      ],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "vehicle_turn",
+            "vehicle_stop",
+            "pedestrian_crossing",
+            "close_proximity",
+            "lane_change",
+            "queue_buildup",
+            "signal_change",
+            "other"
+          ]
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "start_s": { "type": "number", "minimum": 0 },
+        "end_s": { "type": "number", "minimum": 0 },
+        "severity": { "type": "string", "enum": ["info", "notable", "caution"] },
+        "involved_object_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "confidence_level": { "$ref": "common.schema.json#/$defs/ConfidenceLevel" },
+        "uncertainty_note": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EvidenceReference" }
+        },
+        "provenance": { "type": "string", "const": "inferred" }
+      }
+    },
+    "GeminiSceneAnalysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "unavailable_reason",
+        "model_info",
+        "scene_summary",
+        "environment_observations",
+        "events",
+        "limitations_note",
+        "generated_at_iso",
+        "cache_key",
+        "provenance"
+      ],
+      "properties": {
+        "status": { "type": "string", "enum": ["available", "unavailable", "error"] },
+        "unavailable_reason": { "type": ["string", "null"] },
+        "model_info": {
+          "oneOf": [{ "$ref": "#/$defs/GeminiModelInfo" }, { "type": "null" }]
+        },
+        "scene_summary": { "type": ["string", "null"] },
+        "environment_observations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SceneEventAnnotation" }
+        },
+        "limitations_note": { "type": ["string", "null"] },
+        "generated_at_iso": { "type": ["string", "null"], "format": "date-time" },
+        "cache_key": { "type": ["string", "null"] },
+        "provenance": { "type": "string", "enum": ["inferred", "unavailable"] }
+      }
+    },
+    "GeminiAnalyzeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "force_refresh": { "type": "boolean", "default": false },
+        "include_layout_refinement": { "type": "boolean", "default": true },
+        "include_cross_camera_assist": { "type": "boolean", "default": true }
+      }
+    },
+    "GeminiQueryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "focus_timestamp_s", "selected_object_id", "include_keyframes"],
+      "properties": {
+        "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "focus_timestamp_s": { "type": ["number", "null"], "minimum": 0 },
+        "selected_object_id": { "type": ["string", "null"] },
+        "include_keyframes": { "type": "boolean", "default": true }
+      }
+    },
+    "GeminiQueryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query_id",
+        "question",
+        "answer",
+        "confidence_level",
+        "uncertainty_note",
+        "evidence_refs",
+        "suggested_focus_timestamp_s",
+        "suggested_object_ids",
+        "model_info",
+        "provenance"
+      ],
+      "properties": {
+        "query_id": { "type": "string", "minLength": 1 },
+        "question": { "type": "string", "minLength": 1 },
+        "answer": { "type": "string", "minLength": 1 },
+        "confidence_level": { "type": "string", "enum": ["high", "medium", "low", "unavailable"] },
+        "uncertainty_note": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EvidenceReference" }
+        },
+        "suggested_focus_timestamp_s": { "type": ["number", "null"], "minimum": 0 },
+        "suggested_object_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "model_info": {
+          "oneOf": [{ "$ref": "#/$defs/GeminiModelInfo" }, { "type": "null" }]
+        },
+        "provenance": { "type": "string", "enum": ["inferred", "unavailable"] }
+      }
+    }
+  }
+}

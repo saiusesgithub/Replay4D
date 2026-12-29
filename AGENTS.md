@@ -54,20 +54,16 @@ The web frontend (`apps/web`) must follow [docs/UI_SPEC.md](docs/UI_SPEC.md):
 
 ---
 
-## 4. Monorepo Ownership Boundaries
+## 4. Monorepo Ownership Boundaries (Two-Developer Team)
 
-To enable parallel multi-agent execution in Phases 1–5 without merge conflicts, each directory has a single primary owner:
+Replay4D is developed concurrently by two human engineers on separate machines (see [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md) for branching and Windows setup commands):
 
-| Workstream / Role | Owned Paths (Write Access) | Read-Only Dependencies |
+| Developer | Primary Owned Paths (Write Access) | Read-Only Dependencies |
 | :--- | :--- | :--- |
-| **Contracts & Fixtures** | `packages/contracts/**` | `docs/DATA_CONTRACTS.md` |
-| **Media & CV Pipeline** | `apps/api/replay4d/media/**`, `apps/api/replay4d/cv/**`, `apps/api/replay4d/scene/**` | `packages/contracts/**`, `apps/api/replay4d/models/**` |
-| **API, Storage & Gemini** | `apps/api/replay4d/main.py`, `config.py`, `models/**`, `storage/**`, `jobs/**`, `routes/**`, `gemini/**` | `packages/contracts/**`, CV pipeline interfaces |
-| **3D Engine & Assets** | `apps/web/src/components/viewport3d/**`, `apps/web/src/lib/interpolation.ts`, `apps/web/src/lib/coordinates.ts` | `packages/contracts/**`, `apps/web/src/store/**` |
-| **Workstation UI & Timeline** | `apps/web/src/app/**`, `apps/web/src/store/**`, `apps/web/src/lib/api.ts`, `apps/web/src/components/{shell,video,timeline,inspector,gemini}/**` | `packages/contracts/**`, viewport3d props |
-| **QA & Verification** | `apps/api/tests/**`, `apps/web/tests/**`, `scripts/verify*` | All source directories (read-only during test authoring) |
+| **Sai Srujan Punati** *(Tech Lead)* | `apps/web/**`, `packages/contracts/**`, root shared configuration (`package.json`, `pnpm-workspace.yaml`, `.gitignore`, `.env.example`, deployment/Docker files), shared docs (`README.md`, `AGENTS.md`, `docs/TEAM_WORKFLOW.md`, etc.), cross-stack integration tests (`tests/**`, `apps/web/tests/**`) | `apps/api/**` (OpenAPI & runtime HTTP contracts) |
+| **Vijay Kumar Amani** *(Backend / CV / Gemini)* | `apps/api/**`, backend dependencies (`apps/api/pyproject.toml`, `apps/api/uv.lock`), backend tests (`apps/api/tests/**`), backend-specific documentation | `packages/contracts/**` (**must not be edited without coordinating with Srujan**) |
 
-**Cross-boundary rule:** Any change to shared contracts (`packages/contracts/**`), Zustand store interfaces (`apps/web/src/store/**`), or Python Pydantic models (`apps/api/replay4d/models/**`) must land in a dedicated contract commit before dependent agents integrate against it.
+**Cross-boundary rule:** Shared contracts (`packages/contracts/**`) are owned by Srujan and must never be modified by Vijay without prior coordination. Any contract update lands on `develop` first, followed by matching Pydantic updates in `apps/api/replay4d/models/**` verified by `tests/test_contract_parity.py`.
 
 ---
 
