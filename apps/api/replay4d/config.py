@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,7 +13,7 @@ def _default_repo_root() -> Path:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(_default_repo_root() / ".env", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -21,10 +22,28 @@ class Settings(BaseSettings):
     api_port: int = 8000
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     data_dir: Path = _default_repo_root() / "data"
+    weights_dir: Path = _default_repo_root() / "apps" / "api" / "weights"
+    yolox_weights_path: Path | None = None
     replay4d_contracts_dir: Path | None = None
     detector_backend_default: str = "yolox_onnx"
     gemini_api_key: str | None = None
     gemini_model: str | None = None
+
+    @field_validator("data_dir", "weights_dir", mode="after")
+    @classmethod
+    def _resolve_required_paths(cls, value: Path) -> Path:
+        if not value.is_absolute():
+            return (_default_repo_root() / value).resolve()
+        return value.resolve()
+
+    @field_validator("yolox_weights_path", "replay4d_contracts_dir", mode="after")
+    @classmethod
+    def _resolve_optional_paths(cls, value: Path | None) -> Path | None:
+        if value is None:
+            return None
+        if not value.is_absolute():
+            return (_default_repo_root() / value).resolve()
+        return value.resolve()
 
     @property
     def contracts_dir(self) -> Path:
